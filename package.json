@@ -1,7 +1,7 @@
 {
   "name": "tempomark",
   "description": "A local BPM analyzer and audio timing editor for the web, Windows, and Linux.",
-  "version": "0.1.2",
+  "version": "0.1.1",
   "author": "nosok",
   "license": "MIT",
   "homepage": "https://github.com/noosok/TempoMark",

@@ -24,8 +24,8 @@ Get the ready-to-run builds from [GitHub Releases](https://github.com/noosok/Tem
 
 | System | Archive |
 | --- | --- |
-| Windows x64 | `TempoMark-0.1.2-windows-x64.zip` |
-| Linux x64 | `TempoMark-0.1.2-linux-x64.tar.gz` |
+| Windows x64 | `TempoMark-0.1.1-windows-x64.zip` |
+| Linux x64 | `TempoMark-0.1.1-linux-x64.tar.gz` |
 
 No Node.js or npm installation is required. Extract the entire archive and keep its files together.
 
@@ -38,8 +38,8 @@ Extract the Windows ZIP and open `TempoMark.exe`.
 Extract the Linux archive, then run `tempomark` from the extracted folder:
 
 ```bash
-tar -xzf TempoMark-0.1.2-linux-x64.tar.gz
-cd TempoMark-0.1.2-linux-x64
+tar -xzf TempoMark-0.1.1-linux-x64.tar.gz
+cd TempoMark-0.1.1-linux-x64
 ./tempomark
 ```
 
