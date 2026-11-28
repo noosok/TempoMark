@@ -1,0 +1,15 @@
+.web-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-right: 32px; }
+#web-status { color: #888; font-size: 12px; }
+#install-app { margin: 0; padding: 5px 10px; border: 1px solid #444; background: #242424; color: #ddd; font-size: 12px; font-weight: 400; }
+#install-app[hidden] { display: none; }
+@media (min-width: 1280px) { #player { left: 50%; transform: translateX(-50%); } }
+@media (max-width: 580px) {
+  main { padding-left: 16px; padding-right: 16px; }
+  .web-tools { align-items: flex-start; }
+  #player { bottom: max(8px, env(safe-area-inset-bottom)); }
+  #settings-panel { width: min(380px, 100vw); }
+  #audio-panel { width: calc(100vw - 24px); }
+  table input { width: 100%; max-width: 112px; min-width: 0; }
+  th, td { padding-left: 5px; padding-right: 5px; }
+  input[type="number"] { font-size: 16px; }
+}
