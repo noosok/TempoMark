@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 protocol.registerSchemesAsPrivileged([
   { scheme: 'tempo', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
-app.setAppUserModelId('TempoMark');
+if (process.platform === 'win32') app.setAppUserModelId('TempoMark');
 
 const assets = new Map([
   ['/index.html', 'ui/index.html'],
@@ -57,7 +57,7 @@ async function createWindow(): Promise<void> {
     show: false,
     width: 880, height: 710, minWidth: 520, minHeight: 540,
     backgroundColor: '#111111',
-    icon: join(app.getAppPath(), 'ui', 'app-icon.ico'),
+    icon: join(app.getAppPath(), 'ui', process.platform === 'win32' ? 'app-icon.ico' : 'app-icon.png'),
     autoHideMenuBar: true,
     webPreferences: { preload: join(app.getAppPath(), 'dist/preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' },
   });

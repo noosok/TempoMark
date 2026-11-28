@@ -1,5 +1,5 @@
 const { app, nativeImage } = require('electron');
-const { writeFileSync } = require('node:fs');
+const { writeFileSync, mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 
 app.whenReady().then(() => {
@@ -21,6 +21,9 @@ app.whenReady().then(() => {
     offset += frames[index].length;
   });
   writeFileSync(join(__dirname, '..', 'ui', 'app-icon.ico'), Buffer.concat([header, ...frames]));
+  const pwa = join(__dirname, '..', 'ui', 'pwa');
+  mkdirSync(pwa, { recursive: true });
+  for (const size of [192, 512]) writeFileSync(join(pwa, `icon-${size}.png`), source.resize({ width: size, height: size, quality: 'best' }).toPNG());
   console.log('App icon created: 16, 32, 48, 64, 128, 256 px');
   app.exit(0);
 }).catch(error => { console.error(error); app.exit(1); });

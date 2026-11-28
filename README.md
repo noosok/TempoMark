@@ -1,6 +1,8 @@
 # TempoMark
 
-A desktop BPM analyzer and audio timing editor for Windows and Linux. Find tempo changes, adjust beat timings, and practice with a metronome. Audio is processed locally on your computer.
+A BPM analyzer and audio timing editor for the web, Windows, and Linux. Find tempo changes, adjust beat timings, and practice with a metronome. Audio is processed locally on your device.
+
+[Open the web app](https://noosok.github.io/TempoMark/) · [Download for Windows or Linux](https://github.com/noosok/TempoMark/releases/latest)
 
 ## Features
 
@@ -42,6 +44,27 @@ cd TempoMark-0.1.0-linux-x64
 ```
 
 Requires a Linux desktop with the system libraries used by Electron. The Linux build was cross-built on Windows; playback on Linux has not yet been tested.
+
+## Web app and offline use
+
+The browser version uses the same audio analysis, timing editor, metronome, equalizer, and settings as the desktop app. It runs on computers and phones in modern browsers. Supported audio formats depend on the browser.
+
+Open the site once with an internet connection and wait for **Ready for offline use**. The app files are then cached so the same URL can open without internet. Select music from your device; tracks are never uploaded or included in the offline cache. Recent tracks remain available only within the current session.
+
+Use **Install app** when offered, or your browser's **Install app / Add to Home Screen** option. Installation availability depends on the browser. Keep the site's stored data to retain offline access and settings. The website needs HTTPS or localhost; opening `index.html` directly is not supported.
+
+### Publish with GitHub Pages
+
+The ready-to-publish website is in `docs/`. Upload that folder to the root of this repository, then select **Settings > Pages > Deploy from a branch > main > /docs > Save**. GitHub will show the published URL after deployment finishes.
+
+To rebuild the website after changing source files:
+
+```sh
+npm ci
+npm run build:web
+```
+
+Commit the updated `docs/` folder to publish the changes. No backend, API key, or external audio service is required.
 
 ## Run from source
 

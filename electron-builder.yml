@@ -1,0 +1,29 @@
+appId: TempoMark
+productName: TempoMark
+copyright: Copyright © 2026 nosok
+directories:
+  output: release
+files:
+  - dist/**/*.js
+  - dist/**/*.cjs
+  - ui/**/*
+  - package.json
+  - LICENSE
+  - README.md
+asar: true
+win:
+  artifactName: TempoMark-${version}-windows-${arch}.${ext}
+  icon: ui/app-icon.ico
+  target:
+    - target: zip
+      arch:
+        - x64
+linux:
+  executableName: tempomark
+  icon: ui/app-icon.png
+  category: AudioVideo
+  artifactName: TempoMark-${version}-linux-${arch}.${ext}
+  target:
+    - target: tar.gz
+      arch:
+        - x64
