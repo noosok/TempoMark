@@ -4,12 +4,12 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __esm = (fn, res, err) => function __init() {
-  if (err) throw err[0];
+var __esm = (fn, res, err2) => function __init() {
+  if (err2) throw err2[0];
   try {
     return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
   } catch (e) {
-    throw err = [e], e;
+    throw err2 = [e], e;
   }
 };
 var __commonJS = (cb, mod) => function __require() {
@@ -823,20 +823,20 @@ function pushCodePoint(parts, chunk, cp) {
 function decodeUTF8(bytes) {
   const parts = [];
   const chunk = [];
-  let i = 0;
+  let i2 = 0;
   if (bytes.length >= 3 && bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191) {
-    i = 3;
+    i2 = 3;
   }
-  while (i < bytes.length) {
-    const b1 = bytes[i];
+  while (i2 < bytes.length) {
+    const b1 = bytes[i2];
     if (b1 <= 127) {
       pushCodeUnit(parts, chunk, b1);
-      i++;
+      i2++;
       continue;
     }
     if (b1 < 194 || b1 > 244) {
       pushCodeUnit(parts, chunk, REPLACEMENT);
-      i++;
+      i2++;
       continue;
     }
     const length = b1 <= 223 ? 2 : b1 <= 239 ? 3 : 4;
@@ -844,15 +844,15 @@ function decodeUTF8(bytes) {
     let lower = b1 === 224 ? 160 : b1 === 240 ? 144 : 128;
     let upper = b1 === 237 ? 159 : b1 === 244 ? 143 : 191;
     let consumed = 1;
-    i++;
-    while (consumed < length && i < bytes.length) {
-      const next = bytes[i];
+    i2++;
+    while (consumed < length && i2 < bytes.length) {
+      const next = bytes[i2];
       if (next < lower || next > upper) {
         break;
       }
       cp = cp << 6 | next & 63;
       consumed++;
-      i++;
+      i2++;
       lower = 128;
       upper = 191;
     }
@@ -865,20 +865,20 @@ function decodeUTF16LE(bytes) {
   const parts = [];
   const chunk = [];
   const len = bytes.length;
-  let i = 0;
+  let i2 = 0;
   if (len >= 2 && bytes[0] === 255 && bytes[1] === 254) {
-    i = 2;
+    i2 = 2;
   }
-  while (i + 1 < len) {
-    const u1 = bytes[i] | bytes[i + 1] << 8;
-    i += 2;
+  while (i2 + 1 < len) {
+    const u1 = bytes[i2] | bytes[i2 + 1] << 8;
+    i2 += 2;
     if (u1 >= 55296 && u1 <= 56319) {
-      if (i + 1 < len) {
-        const u2 = bytes[i] | bytes[i + 1] << 8;
+      if (i2 + 1 < len) {
+        const u2 = bytes[i2] | bytes[i2 + 1] << 8;
         if (u2 >= 56320 && u2 <= 57343) {
           pushCodeUnit(parts, chunk, u1);
           pushCodeUnit(parts, chunk, u2);
-          i += 2;
+          i2 += 2;
         } else {
           pushCodeUnit(parts, chunk, REPLACEMENT);
         }
@@ -893,7 +893,7 @@ function decodeUTF16LE(bytes) {
     }
     pushCodeUnit(parts, chunk, u1);
   }
-  if (i < len) {
+  if (i2 < len) {
     pushCodeUnit(parts, chunk, REPLACEMENT);
   }
   flushChunk(parts, chunk);
@@ -901,10 +901,10 @@ function decodeUTF16LE(bytes) {
 }
 function decodeASCII(bytes) {
   const parts = [];
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    const end = Math.min(bytes.length, i + CHUNK);
-    const codes = new Array(end - i);
-    for (let j = i, k = 0; j < end; j++, k++) {
+  for (let i2 = 0; i2 < bytes.length; i2 += CHUNK) {
+    const end = Math.min(bytes.length, i2 + CHUNK);
+    const codes = new Array(end - i2);
+    for (let j = i2, k = 0; j < end; j++, k++) {
       codes[k] = bytes[j] & 127;
     }
     parts.push(String.fromCharCode.apply(null, codes));
@@ -913,10 +913,10 @@ function decodeASCII(bytes) {
 }
 function decodeLatin1(bytes) {
   const parts = [];
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    const end = Math.min(bytes.length, i + CHUNK);
-    const codes = new Array(end - i);
-    for (let j = i, k = 0; j < end; j++, k++) {
+  for (let i2 = 0; i2 < bytes.length; i2 += CHUNK) {
+    const end = Math.min(bytes.length, i2 + CHUNK);
+    const codes = new Array(end - i2);
+    for (let j = i2, k = 0; j < end; j++, k++) {
       codes[k] = bytes[j];
     }
     parts.push(String.fromCharCode.apply(null, codes));
@@ -926,8 +926,8 @@ function decodeLatin1(bytes) {
 function decodeWindows1252(bytes) {
   const parts = [];
   let out = "";
-  for (let i = 0; i < bytes.length; i++) {
-    const b = bytes[i];
+  for (let i2 = 0; i2 < bytes.length; i2++) {
+    const b = bytes[i2];
     const extra = b >= 128 && b <= 159 ? WINDOWS_1252_EXTRA[b] : void 0;
     out += extra !== null && extra !== void 0 ? extra : String.fromCharCode(b);
     if (out.length >= CHUNK) {
@@ -942,14 +942,14 @@ function decodeWindows1252(bytes) {
 }
 function encodeUTF8(str) {
   const out = [];
-  for (let i = 0; i < str.length; i++) {
-    let cp = str.charCodeAt(i);
+  for (let i2 = 0; i2 < str.length; i2++) {
+    let cp = str.charCodeAt(i2);
     if (cp >= 55296 && cp <= 56319) {
-      if (i + 1 < str.length) {
-        const lo = str.charCodeAt(i + 1);
+      if (i2 + 1 < str.length) {
+        const lo = str.charCodeAt(i2 + 1);
         if (lo >= 56320 && lo <= 57343) {
           cp = 65536 + (cp - 55296 << 10) + (lo - 56320);
-          i++;
+          i2++;
         } else {
           cp = REPLACEMENT;
         }
@@ -973,14 +973,14 @@ function encodeUTF8(str) {
 }
 function encodeUTF16LE(str) {
   const units = [];
-  for (let i = 0; i < str.length; i++) {
-    const u = str.charCodeAt(i);
+  for (let i2 = 0; i2 < str.length; i2++) {
+    const u = str.charCodeAt(i2);
     if (u >= 55296 && u <= 56319) {
-      if (i + 1 < str.length) {
-        const lo = str.charCodeAt(i + 1);
+      if (i2 + 1 < str.length) {
+        const lo = str.charCodeAt(i2 + 1);
         if (lo >= 56320 && lo <= 57343) {
           units.push(u, lo);
-          i++;
+          i2++;
         } else {
           units.push(REPLACEMENT);
         }
@@ -996,9 +996,9 @@ function encodeUTF16LE(str) {
     units.push(u);
   }
   const out = new Uint8Array(units.length * 2);
-  for (let i = 0; i < units.length; i++) {
-    const code = units[i];
-    const o = i * 2;
+  for (let i2 = 0; i2 < units.length; i2++) {
+    const code = units[i2];
+    const o = i2 * 2;
     out[o] = code & 255;
     out[o + 1] = code >>> 8;
   }
@@ -1006,32 +1006,32 @@ function encodeUTF16LE(str) {
 }
 function encodeASCII(str) {
   const out = new Uint8Array(str.length);
-  for (let i = 0; i < str.length; i++) {
-    out[i] = str.charCodeAt(i) & 127;
+  for (let i2 = 0; i2 < str.length; i2++) {
+    out[i2] = str.charCodeAt(i2) & 127;
   }
   return out;
 }
 function encodeLatin1(str) {
   const out = new Uint8Array(str.length);
-  for (let i = 0; i < str.length; i++) {
-    out[i] = str.charCodeAt(i) & 255;
+  for (let i2 = 0; i2 < str.length; i2++) {
+    out[i2] = str.charCodeAt(i2) & 255;
   }
   return out;
 }
 function encodeWindows1252(str) {
   const out = new Uint8Array(str.length);
-  for (let i = 0; i < str.length; i++) {
-    const ch = str[i];
+  for (let i2 = 0; i2 < str.length; i2++) {
+    const ch = str[i2];
     const code = ch.charCodeAt(0);
     if (WINDOWS_1252_REVERSE[ch] !== void 0) {
-      out[i] = WINDOWS_1252_REVERSE[ch];
+      out[i2] = WINDOWS_1252_REVERSE[ch];
       continue;
     }
     if (code >= 0 && code <= 127 || code >= 160 && code <= 255) {
-      out[i] = code;
+      out[i2] = code;
       continue;
     }
-    out[i] = 63;
+    out[i2] = 63;
   }
   return out;
 }
@@ -1212,8 +1212,8 @@ var require_common = __commonJS({
       createDebug.formatters = {};
       function selectColor(namespace) {
         let hash = 0;
-        for (let i = 0; i < namespace.length; i++) {
-          hash = (hash << 5) - hash + namespace.charCodeAt(i);
+        for (let i2 = 0; i2 < namespace.length; i2++) {
+          hash = (hash << 5) - hash + namespace.charCodeAt(i2);
           hash |= 0;
         }
         return createDebug.colors[Math.abs(hash) % createDebug.colors.length];
@@ -1548,19 +1548,19 @@ var require_ieee754 = __commonJS({
       var eMax = (1 << eLen) - 1;
       var eBias = eMax >> 1;
       var nBits = -7;
-      var i = isLE ? nBytes - 1 : 0;
+      var i2 = isLE ? nBytes - 1 : 0;
       var d = isLE ? -1 : 1;
-      var s = buffer[offset + i];
-      i += d;
+      var s = buffer[offset + i2];
+      i2 += d;
       e = s & (1 << -nBits) - 1;
       s >>= -nBits;
       nBits += eLen;
-      for (; nBits > 0; e = e * 256 + buffer[offset + i], i += d, nBits -= 8) {
+      for (; nBits > 0; e = e * 256 + buffer[offset + i2], i2 += d, nBits -= 8) {
       }
       m = e & (1 << -nBits) - 1;
       e >>= -nBits;
       nBits += mLen;
-      for (; nBits > 0; m = m * 256 + buffer[offset + i], i += d, nBits -= 8) {
+      for (; nBits > 0; m = m * 256 + buffer[offset + i2], i2 += d, nBits -= 8) {
       }
       if (e === 0) {
         e = 1 - eBias;
@@ -1578,7 +1578,7 @@ var require_ieee754 = __commonJS({
       var eMax = (1 << eLen) - 1;
       var eBias = eMax >> 1;
       var rt = mLen === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0;
-      var i = isLE ? 0 : nBytes - 1;
+      var i2 = isLE ? 0 : nBytes - 1;
       var d = isLE ? 1 : -1;
       var s = value < 0 || value === 0 && 1 / value < 0 ? 1 : 0;
       value = Math.abs(value);
@@ -1611,13 +1611,13 @@ var require_ieee754 = __commonJS({
           e = 0;
         }
       }
-      for (; mLen >= 8; buffer[offset + i] = m & 255, i += d, m /= 256, mLen -= 8) {
+      for (; mLen >= 8; buffer[offset + i2] = m & 255, i2 += d, m /= 256, mLen -= 8) {
       }
       e = e << mLen | m;
       eLen += mLen;
-      for (; eLen > 0; buffer[offset + i] = e & 255, i += d, e /= 256, eLen -= 8) {
+      for (; eLen > 0; buffer[offset + i2] = e & 255, i2 += d, e /= 256, eLen -= 8) {
       }
-      buffer[offset + i - d] |= s * 128;
+      buffer[offset + i2 - d] |= s * 128;
     };
   }
 });
@@ -2338,23 +2338,23 @@ function getBit(buf, off, bit) {
 function findZero(uint8Array, encoding) {
   const len = uint8Array.length;
   if (encoding === "utf-16le" || encoding === "utf-16be") {
-    for (let i = 0; i + 1 < len; i += 2) {
-      if (uint8Array[i] === 0 && uint8Array[i + 1] === 0) {
-        return i;
+    for (let i2 = 0; i2 + 1 < len; i2 += 2) {
+      if (uint8Array[i2] === 0 && uint8Array[i2 + 1] === 0) {
+        return i2;
       }
     }
     return len;
   }
-  for (let i = 0; i < len; i++) {
-    if (uint8Array[i] === 0) {
-      return i;
+  for (let i2 = 0; i2 < len; i2++) {
+    if (uint8Array[i2] === 0) {
+      return i2;
     }
   }
   return len;
 }
-function trimRightNull(x) {
-  const pos0 = x.indexOf("\0");
-  return pos0 === -1 ? x : x.substring(0, pos0);
+function trimRightNull(x2) {
+  const pos0 = x2.indexOf("\0");
+  return pos0 === -1 ? x2 : x2.substring(0, pos0);
 }
 function splitText(text, separator, context, validateCount, { keepEmpty = false } = {}) {
   if (separator.length === 0) {
@@ -2392,10 +2392,10 @@ function swapBytes(uint8Array) {
   if ((l & 1) !== 0) {
     throw new FieldDecodingError("Buffer length must be even");
   }
-  for (let i = 0; i < l; i += 2) {
-    const a = uint8Array[i];
-    uint8Array[i] = uint8Array[i + 1];
-    uint8Array[i + 1] = a;
+  for (let i2 = 0; i2 < l; i2 += 2) {
+    const a = uint8Array[i2];
+    uint8Array[i2] = uint8Array[i2 + 1];
+    uint8Array[i2 + 1] = a;
   }
   return uint8Array;
 }
@@ -2437,8 +2437,8 @@ function isBitSet(source, byteOffset, bitOffset) {
 }
 function a2hex(str) {
   const arr = [];
-  for (let i = 0, l = str.length; i < l; i++) {
-    const hex = Number(str.charCodeAt(i)).toString(16);
+  for (let i2 = 0, l = str.length; i2 < l; i2++) {
+    const hex = Number(str.charCodeAt(i2)).toString(16);
     arr.push(hex.length === 1 ? `0${hex}` : hex);
   }
   return arr.join(" ");
@@ -2740,9 +2740,9 @@ var init_APEv2Parser = __esm({
         const keyBuffer = new Uint8Array(256);
         let bytesRemaining = footer.size - TagFooter.len;
         debug(`Parse APE tags at offset=${this.tokenizer.position}, size=${bytesRemaining}`);
-        for (let i = 0; i < footer.fields; i++) {
+        for (let i2 = 0; i2 < footer.fields; i2++) {
           if (bytesRemaining < TagItemHeader.len) {
-            this.metadata.addWarning(`APEv2 Tag-header: ${footer.fields - i} items remaining, but no more tag data to read.`);
+            this.metadata.addWarning(`APEv2 Tag-header: ${footer.fields - i2} items remaining, but no more tag data to read.`);
             break;
           }
           const tagItemHeader = await this.tokenizer.readToken(TagItemHeader);
@@ -3839,7 +3839,7 @@ var init_FrameParser = __esm({
             const ordered = (flags & 1) !== 0;
             const entryCount = UINT8.get(uint8Array, offset++);
             const childElementIds = [];
-            for (let i = 0; i < entryCount; i++) {
+            for (let i2 = 0; i2 < entryCount; i2++) {
               const end = uint8Array.indexOf(0, offset);
               if (end < 0) {
                 throw new Id3v2ContentError("Truncated CTOC child element ID");
@@ -3923,9 +3923,9 @@ var init_FrameParser = __esm({
        */
       functionList(entries) {
         const roles = /* @__PURE__ */ new Map();
-        for (let i = 0; i < entries.length; i += 2) {
-          const role = entries[i];
-          const people = entries[i + 1];
+        for (let i2 = 0; i2 < entries.length; i2 += 2) {
+          const role = entries[i2];
+          const people = entries[i2 + 1];
           if (role === void 0 || people === void 0) {
             break;
           }
@@ -4469,11 +4469,11 @@ var init_AiffParser = __esm({
             }
             remaining -= nextChunk;
           }
-        } catch (err) {
-          if (err instanceof EndOfStreamError) {
+        } catch (err2) {
+          if (err2 instanceof EndOfStreamError) {
             debug4("End-of-stream");
           } else {
-            throw err;
+            throw err2;
           }
         }
         const common = this.common;
@@ -4611,8 +4611,8 @@ function parseWindowsGuid(guid) {
   v = parseInt(s.slice(32, 36), 16);
   out[14] = v >>> 8 & 255;
   out[15] = v & 255;
-  for (let i = 0; i < 16; i++) {
-    if (!Number.isFinite(out[i])) {
+  for (let i2 = 0; i2 < 16; i2++) {
+    if (!Number.isFinite(out[i2])) {
       throw new Error(`Invalid GUID format: ${guid}`);
     }
   }
@@ -4655,8 +4655,8 @@ var init_guid = __esm({
         if (offset < 0 || buf.length - offset < 16)
           return false;
         const a = this.bytes;
-        for (let i = 0; i < 16; i++) {
-          if (buf[offset + i] !== a[i])
+        for (let i2 = 0; i2 < 16; i2++) {
+          if (buf[offset + i2] !== a[i2])
             return false;
         }
         return true;
@@ -4774,8 +4774,8 @@ var init_AsfGuid = __esm({
 });
 
 // node_modules/music-metadata/lib/asf/AsfUtil.js
-function getParserForAttr(i) {
-  return attributeParsers[i];
+function getParserForAttr(i2) {
+  return attributeParsers[i2];
 }
 function parseUnicodeAttr(uint8Array) {
   return stripNulls(decodeString(uint8Array, "utf-16le"));
@@ -4825,7 +4825,7 @@ async function readCodecEntries(tokenizer, payloadSize, maxEntries = defaultMaxM
     if (codecHeader.entryCount > maxEntries) {
       throw new AsfContentParseError(`ASF Codec List entry count ${codecHeader.entryCount} exceeds entry limit ${maxEntries}`);
     }
-    for (let i = 0; i < codecHeader.entryCount; ++i) {
+    for (let i2 = 0; i2 < codecHeader.entryCount; ++i2) {
       entries.push(await readCodecEntry(reader));
     }
     await reader.consumeRemainder();
@@ -5080,8 +5080,8 @@ var init_AsfObject = __esm({
         const cursor = new ByteCursor(buf, off, this.len, "Content Description Object");
         const lengths = cursor.bytes(10, "Truncated Content Description Object");
         const tags = [];
-        for (const [i, tagName] of _ContentDescriptionObjectState.contentDescTags.entries()) {
-          const length = UINT16_LE.get(lengths, i * 2);
+        for (const [i2, tagName] of _ContentDescriptionObjectState.contentDescTags.entries()) {
+          const length = UINT16_LE.get(lengths, i2 * 2);
           const value = cursor.bytes(length, `${tagName} length ${length} exceeds Content Description payload`);
           if (length > 0) {
             tags.push({ id: tagName, value: parseUnicodeAttr(value) });
@@ -5099,7 +5099,7 @@ var init_AsfObject = __esm({
         if (attrCount > cursor.remaining / 6) {
           throw new AsfContentParseError("Extended Content Description count exceeds payload");
         }
-        for (let i = 0; i < attrCount; i += 1) {
+        for (let i2 = 0; i2 < attrCount; i2 += 1) {
           cursor.require(6, "Truncated Extended Content Description record");
           const nameLen = cursor.read(UINT16_LE);
           cursor.require(nameLen + 4, "Extended Content Description name exceeds payload");
@@ -5188,7 +5188,7 @@ var init_AsfObject = __esm({
         if (descriptionRecordsCount > cursor.remaining / 12) {
           throw new AsfContentParseError("Metadata record count exceeds payload");
         }
-        for (let i = 0; i < descriptionRecordsCount; i += 1) {
+        for (let i2 = 0; i2 < descriptionRecordsCount; i2 += 1) {
           cursor.require(12, "Truncated Metadata record header");
           cursor.read(UINT32_LE);
           const nameLen = cursor.read(UINT16_LE);
@@ -5536,7 +5536,7 @@ function decodePacketTableEntries(body, desc, numberPackets) {
     throw new CafContentError(`Packet Table data section holds ${body.length} byte(s) for ${expected} packet table entries`);
   }
   let offset = 0;
-  for (let i = 0; i < expected; ++i) {
+  for (let i2 = 0; i2 < expected; ++i2) {
     let byte;
     do {
       if (offset >= body.length) {
@@ -5555,8 +5555,8 @@ function parseChannelDescriptions(body, count, maxEntries = defaultMaxMetadataEn
     throw new CafContentError(`Channel Layout description count ${count} exceeds entry limit ${maxEntries}`);
   }
   const descriptions = [];
-  for (let i = 0; i < count; ++i) {
-    const off = i * channelDescriptionLen;
+  for (let i2 = 0; i2 < count; ++i2) {
+    const off = i2 * channelDescriptionLen;
     descriptions.push({
       channelLabel: UINT32_BE.get(body, off),
       channelFlags: UINT32_BE.get(body, off + 4),
@@ -5583,7 +5583,7 @@ function parseInfoEntries(body, maxEntries = defaultMaxMetadataEntries) {
   }
   const entries = [];
   let offset = 4;
-  for (let i = 0; i < numEntries; ++i) {
+  for (let i2 = 0; i2 < numEntries; ++i2) {
     const key = readString2(offset);
     const value = readString2(key.next);
     entries.push({ key: key.value, value: value.value });
@@ -8174,11 +8174,11 @@ var init_AbstractID3Parser = __esm({
             await new ID3v1Parser(this.metadata, this.tokenizer, this.options).parse();
           }
           this.finalize();
-        } catch (err) {
-          if (err instanceof EndOfStreamError) {
+        } catch (err2) {
+          if (err2 instanceof EndOfStreamError) {
             debug9("End-of-stream");
           } else {
-            throw err;
+            throw err2;
           }
         }
       }
@@ -8322,8 +8322,8 @@ function decodeBase64(value) {
   }
   const binary = atob(value.replace(/\s/g, ""));
   const result = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    result[i] = binary.charCodeAt(i);
+  for (let i2 = 0; i2 < binary.length; i2++) {
+    result[i2] = binary.charCodeAt(i2);
   }
   return result;
 }
@@ -8768,11 +8768,11 @@ var init_VorbisStream = __esm({
 
 // node_modules/music-metadata/lib/flac/FlacToken.js
 function computeCrc8(data, start, end) {
-  let crc2 = 0;
-  for (let i = start; i < end; ++i) {
-    crc2 = FLAC_CRC8_TABLE[crc2 ^ data[i]];
+  let crc3 = 0;
+  for (let i2 = start; i2 < end; ++i2) {
+    crc3 = FLAC_CRC8_TABLE[crc3 ^ data[i2]];
   }
-  return crc2;
+  return crc3;
 }
 function readUtf8CodedNumber(buf, offset) {
   if (offset >= buf.length) {
@@ -8795,8 +8795,8 @@ function readUtf8CodedNumber(buf, offset) {
     throw new FlacContentError("Invalid or truncated UTF-8 coded number");
   }
   let value = first & 127 >> length;
-  for (let i = 1; i < length; ++i) {
-    const continuation = buf[offset + i];
+  for (let i2 = 1; i2 < length; ++i2) {
+    const continuation = buf[offset + i2];
     if ((continuation & 192) !== 128) {
       throw new FlacContentError("Invalid UTF-8 coded number continuation byte");
     }
@@ -8938,12 +8938,12 @@ var init_FlacToken = __esm({
     };
     FLAC_CRC8_TABLE = (() => {
       const table2 = new Uint8Array(256);
-      for (let i = 0; i < 256; ++i) {
-        let crc2 = i;
+      for (let i2 = 0; i2 < 256; ++i2) {
+        let crc3 = i2;
         for (let j = 0; j < 8; ++j) {
-          crc2 = (crc2 & 128) !== 0 ? (crc2 << 1 ^ 7) & 255 : crc2 << 1 & 255;
+          crc3 = (crc3 & 128) !== 0 ? (crc3 << 1 ^ 7) & 255 : crc3 << 1 & 255;
         }
-        table2[i] = crc2;
+        table2[i2] = crc3;
       }
       return table2;
     })();
@@ -9066,10 +9066,10 @@ var init_FlacParser = __esm({
           const atEnd = read2 === 0 || this.tokenizer.position === this.tokenizer.fileInfo.size;
           const scanData = data.subarray(0, retained + read2);
           const scanEnd = atEnd ? scanData.length : Math.max(0, scanData.length - overlap);
-          for (let i = scanData.indexOf(255); i >= 0 && i < scanEnd; i = scanData.indexOf(255, i + 1)) {
+          for (let i2 = scanData.indexOf(255); i2 >= 0 && i2 < scanEnd; i2 = scanData.indexOf(255, i2 + 1)) {
             try {
-              const header = parseFlacFrameHeader(scanData, i);
-              if (!validateFlacFrameCrc8(scanData.subarray(i, i + header.headerBytes), header.crc8Position - i, header.storedCrc8)) {
+              const header = parseFlacFrameHeader(scanData, i2);
+              if (!validateFlacFrameCrc8(scanData.subarray(i2, i2 + header.headerBytes), header.crc8Position - i2, header.storedCrc8)) {
                 continue;
               }
               if (frameCount > 0 && (header.blockingStrategy !== blockingStrategy || header.number <= (blockingStrategy ? lastCodedSampleNumber : lastFrameNumber))) {
@@ -10265,8 +10265,8 @@ var init_MatroskaParser = __esm({
           return;
         }
         let trackNumber = first & 127 >> trackNumberLength - 1;
-        for (let i = 1; i < trackNumberLength; ++i) {
-          trackNumber = trackNumber * 256 + data[i];
+        for (let i2 = 1; i2 < trackNumberLength; ++i2) {
+          trackNumber = trackNumber * 256 + data[i2];
         }
         if (!Number.isSafeInteger(trackNumber) || trackNumber <= 0) {
           return;
@@ -10855,9 +10855,9 @@ var init_AtomToken = __esm({
         const bytes = buf.subarray(off + 2, off + 2 + titleLen);
         if (bytes[0] === 254 && bytes[1] === 255) {
           const littleEndian = new Uint8Array(bytes.length - 2);
-          for (let i = 2; i + 1 < bytes.length; i += 2) {
-            littleEndian[i - 2] = bytes[i + 1];
-            littleEndian[i - 1] = bytes[i];
+          for (let i2 = 2; i2 + 1 < bytes.length; i2 += 2) {
+            littleEndian[i2 - 2] = bytes[i2 + 1];
+            littleEndian[i2 - 1] = bytes[i2];
           }
           return textDecode(littleEndian, "utf-16le");
         }
@@ -10894,7 +10894,7 @@ var init_AtomToken = __esm({
           this.onLimit?.();
         }
         const chapters = [];
-        for (let i = 0; i < Math.min(count, this.maxChapters) && position + 9 <= end; ++i) {
+        for (let i2 = 0; i2 < Math.min(count, this.maxChapters) && position + 9 <= end; ++i2) {
           const start = UINT64_BE.get(buf, position);
           const titleLength = UINT8.get(buf, position + 8);
           position += 9;
@@ -12067,8 +12067,8 @@ var init_MP4Parser = __esm({
             }
           }
           debug17(`ftyp: ${types.join("/")}`);
-          const x = [...new Set(types)].join("/");
-          this.metadata.setFormat("container", x);
+          const x2 = [...new Set(types)].join("/");
+          this.metadata.setFormat("container", x2);
         },
         date: async (len) => {
           const date = await this.readToken(new StringType(len, "utf-8"));
@@ -12155,8 +12155,8 @@ var init_MP4Parser = __esm({
           this.reserveAtom();
           const tag = data[offset++];
           let size = 0;
-          for (let i = 0; ; i++) {
-            if (offset >= data.length || i === 4) {
+          for (let i2 = 0; ; i2++) {
+            if (offset >= data.length || i2 === 4) {
               throw new Mp4ContentError("Truncated or invalid MPEG-4 descriptor length");
             }
             const byte = data[offset++];
@@ -12806,8 +12806,8 @@ var init_MpegParser = __esm({
             await this.sync();
             quit = await this.parseFrameHeader();
           }
-        } catch (err) {
-          if (err instanceof EndOfStreamError) {
+        } catch (err2) {
+          if (err2 instanceof EndOfStreamError) {
             debug18("End-of-stream");
             if (this.calculateEofDuration) {
               if (this.samplesPerFrame !== null) {
@@ -12821,7 +12821,7 @@ var init_MpegParser = __esm({
               }
             }
           } else {
-            throw err;
+            throw err2;
           }
         }
       }
@@ -12924,13 +12924,13 @@ var init_MpegParser = __esm({
         let header;
         try {
           header = AdtsFrameHeader.matches(this.frameHeaderBuffer) ? new AdtsFrameHeader(this.frameHeaderBuffer) : new MpegFrameHeader(this.frameHeaderBuffer);
-        } catch (err) {
+        } catch (err2) {
           await this.tokenizer.ignore(1);
-          if (err instanceof Error) {
-            this.metadata.addWarning(`Parse error: ${err.message}`);
+          if (err2 instanceof Error) {
+            this.metadata.addWarning(`Parse error: ${err2.message}`);
             return false;
           }
-          throw err;
+          throw err2;
         }
         if (header instanceof MpegFrameHeader && this.options.duration && this.audioEnd !== void 0 && this.tokenizer.position - 1 + header.frameSize > this.audioEnd) {
           throw new EndOfStreamError();
@@ -14251,14 +14251,14 @@ var init_OggParser = __esm({
               break;
             }
           } while (![...this.streams.values()].every((item) => item.closed));
-        } catch (err) {
-          if (err instanceof EndOfStreamError) {
+        } catch (err2) {
+          if (err2 instanceof EndOfStreamError) {
             debug26("Reached end-of-stream");
             endOfStream = true;
-          } else if (err instanceof OggContentError) {
+          } else if (err2 instanceof OggContentError) {
             this.metadata.addWarning(`Corrupt Ogg content at ${this.tokenizer.position}`);
           } else {
-            throw err;
+            throw err2;
           }
         }
         for (const stream of this.streams.values()) {
@@ -14507,8 +14507,8 @@ var init_RiffChunk = __esm({
 
 // node_modules/music-metadata/lib/wav/WaveChunk.js
 function hasStandardSubFormatGuid(buf, off) {
-  for (let i = 0; i < WaveFormatExtensibleSubFormatSuffix.length; i++) {
-    if (buf[off + i] !== WaveFormatExtensibleSubFormatSuffix[i]) {
+  for (let i2 = 0; i2 < WaveFormatExtensibleSubFormatSuffix.length; i2++) {
+    if (buf[off + i2] !== WaveFormatExtensibleSubFormatSuffix[i2]) {
       return false;
     }
   }
@@ -14728,9 +14728,9 @@ var init_WaveParser = __esm({
           return;
         }
         this.metadata.setAudioOnly();
-        await this.parseRiffChunk(riffHeader.chunkSize).catch((err) => {
-          if (!(err instanceof EndOfStreamError)) {
-            throw err;
+        await this.parseRiffChunk(riffHeader.chunkSize).catch((err2) => {
+          if (!(err2 instanceof EndOfStreamError)) {
+            throw err2;
           }
         });
         await this.flushInfoTags();
@@ -15234,7 +15234,7 @@ function normalizeEq(raw) {
   const value = raw;
   const bands = eqFrequencies.map((_, index) => gain(value?.bands?.[index]));
   const preamp = gain(value?.preamp);
-  const preset = Object.entries(eqPresets).find(([, p]) => p.preamp === preamp && p.bands.every((v, i) => v === bands[i]))?.[0] ?? "Custom";
+  const preset = Object.entries(eqPresets).find(([, p]) => p.preamp === preamp && p.bands.every((v, i2) => v === bands[i2]))?.[0] ?? "Custom";
   return { enabled: typeof value?.enabled === "boolean" ? value.enabled : true, preamp, bands, preset };
 }
 var eqFrequencies, eqPresets, gain, GraphicEqualizer;
@@ -15283,7 +15283,7 @@ var init_equalizer = __esm({
       }
       apply() {
         this.input.gain.setTargetAtTime(this.state.enabled ? 10 ** (this.state.preamp / 20) : 1, this.context.currentTime, 0.02);
-        this.filters.forEach((filter, i) => filter.gain.setTargetAtTime(this.state.enabled ? this.state.bands[i] : 0, this.context.currentTime, 0.02));
+        this.filters.forEach((filter, i2) => filter.gain.setTargetAtTime(this.state.enabled ? this.state.bands[i2] : 0, this.context.currentTime, 0.02));
       }
     };
   }
@@ -15345,6 +15345,7 @@ var init_locales = __esm({
       "Choose file": ["Wybierz plik", "Datei ausw\xE4hlen", "Choisir un fichier", "Dosya se\xE7"],
       "Export .osu": ["Eksportuj .osu", ".osu exportieren", "Exporter .osu", ".osu d\u0131\u015Fa aktar"],
       "Export .ini": ["Eksportuj .ini", ".ini exportieren", "Exporter .ini", ".ini d\u0131\u015Fa aktar"],
+      "Export .rhm": ["Eksportuj .rhm", ".rhm exportieren", "Exporter .rhm", ".rhm d\u0131\u015Fa aktar"],
       "Import song": ["Otw\xF3rz utw\xF3r", "Titel \xF6ffnen", "Ouvrir un morceau", "\u015Eark\u0131 a\xE7"],
       "Tempo sections": ["Sekcje tempa", "Tempoabschnitte", "Sections de tempo", "Tempo b\xF6l\xFCmleri"],
       "Start": ["Pocz\u0105tek", "Start", "D\xE9but", "Ba\u015Flang\u0131\xE7"],
@@ -15453,6 +15454,7 @@ var init_locales = __esm({
       "Choose file": ["Elegir archivo", "Escolher arquivo", "Scegli file", "\u30D5\u30A1\u30A4\u30EB\u3092\u9078\u629E"],
       "Export .osu": ["Exportar .osu", "Exportar .osu", "Esporta .osu", ".osu \u3092\u30A8\u30AF\u30B9\u30DD\u30FC\u30C8"],
       "Export .ini": ["Exportar .ini", "Exportar .ini", "Esporta .ini", ".ini \u3092\u30A8\u30AF\u30B9\u30DD\u30FC\u30C8"],
+      "Export .rhm": ["Exportar .rhm", "Exportar .rhm", "Esporta .rhm", ".rhm \u3092\u30A8\u30AF\u30B9\u30DD\u30FC\u30C8"],
       "Import song": ["Abrir canci\xF3n", "Abrir m\xFAsica", "Apri brano", "\u66F2\u3092\u958B\u304F"],
       "Tempo sections": ["Secciones de tempo", "Se\xE7\xF5es de tempo", "Sezioni di tempo", "\u30C6\u30F3\u30DD\u533A\u9593"],
       "Start": ["Inicio", "In\xEDcio", "Inizio", "\u958B\u59CB"],
@@ -15640,9 +15642,9 @@ function styleDropdowns(panel) {
     wrapper.append(trigger, menu);
     const refresh = () => {
       value.textContent = select.selectedOptions[0]?.textContent + (select.id === "settings-scale" ? "%" : "");
-      options.forEach((option, i) => {
+      options.forEach((option, i2) => {
         option.setAttribute("aria-selected", String(option.dataset.value === select.value));
-        option.querySelector("span").textContent = select.options[i].textContent + (select.id === "settings-scale" ? "%" : "");
+        option.querySelector("span").textContent = select.options[i2].textContent + (select.id === "settings-scale" ? "%" : "");
       });
     };
     select.addEventListener("dropdown-refresh", refresh);
@@ -15849,6 +15851,7 @@ var init_settings = __esm({
       "Choose file": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0444\u0430\u0439\u043B",
       "Export .osu": "\u042D\u043A\u0441\u043F\u043E\u0440\u0442 .osu",
       "Export .ini": "\u042D\u043A\u0441\u043F\u043E\u0440\u0442 .ini",
+      "Export .rhm": "\u042D\u043A\u0441\u043F\u043E\u0440\u0442 .rhm",
       "Import song": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0442\u0440\u0435\u043A",
       "Tempo sections": "\u0423\u0447\u0430\u0441\u0442\u043A\u0438 \u0442\u0435\u043C\u043F\u0430",
       "Start": "\u041D\u0430\u0447\u0430\u043B\u043E",
@@ -16231,10 +16234,10 @@ var init_player = __esm({
           const state = this.equalizer.state;
           enabled.checked = state.enabled;
           preset.value = state.preset;
-          inputs.forEach((input2, i) => {
-            const value = i === 0 ? state.preamp : state.bands[i - 1];
+          inputs.forEach((input2, i2) => {
+            const value = i2 === 0 ? state.preamp : state.bands[i2 - 1];
             input2.value = String(value);
-            document.getElementById("eq-value-" + i).textContent = (value > 0 ? "+" : "") + value;
+            document.getElementById("eq-value-" + i2).textContent = (value > 0 ? "+" : "") + value;
             input2.disabled = !state.enabled;
           });
           controls.classList.toggle("eq-bypassed", !state.enabled);
@@ -16330,23 +16333,23 @@ var init_player = __esm({
         const barWidth = Math.max(3, Math.min(10, spacing * 0.45));
         ctx.fillStyle = "#a4a0ac";
         ctx.globalAlpha = 0.24;
-        for (let i = 0; i < this.visualLevels.length; i++) {
-          const from = Math.max(1, Math.floor(40 * (ceiling / 40) ** (i / this.visualLevels.length) / binHz));
+        for (let i2 = 0; i2 < this.visualLevels.length; i2++) {
+          const from = Math.max(1, Math.floor(40 * (ceiling / 40) ** (i2 / this.visualLevels.length) / binHz));
           const to = Math.min(this.spectrum.length, Math.max(
             from + 1,
-            Math.ceil(40 * (ceiling / 40) ** ((i + 1) / this.visualLevels.length) / binHz)
+            Math.ceil(40 * (ceiling / 40) ** ((i2 + 1) / this.visualLevels.length) / binHz)
           ));
           let total = 0;
           for (let bin = from; bin < to; bin++) total += this.spectrum[bin];
           const target = to > from ? Math.min(1, (total / (to - from) / 255) ** 1.15 * 1.25) : 0;
-          this.visualLevels[i] += (target - this.visualLevels[i]) * 0.5;
-          if (this.visualLevels[i] < 2e-3) {
-            this.visualLevels[i] = 0;
+          this.visualLevels[i2] += (target - this.visualLevels[i2]) * 0.5;
+          if (this.visualLevels[i2] < 2e-3) {
+            this.visualLevels[i2] = 0;
             continue;
           }
-          const barHeight = this.visualLevels[i] * maximumHeight;
+          const barHeight = this.visualLevels[i2] * maximumHeight;
           ctx.fillRect(
-            centerX + (i + 0.5 - this.visualLevels.length / 2) * spacing - barWidth / 2,
+            centerX + (i2 + 0.5 - this.visualLevels.length / 2) * spacing - barWidth / 2,
             center - barHeight / 2,
             barWidth,
             barHeight
@@ -16368,8 +16371,8 @@ var init_player = __esm({
           for (const [index, segment] of this.analysis.segments.entries()) {
             const offset = timingOffset(segment, index);
             if (offset < this.viewStart || offset >= this.viewStart + span) continue;
-            const x = rect.left + (offset - this.viewStart) / span * rect.width;
-            const delta = Math.abs(x - clientX);
+            const x2 = rect.left + (offset - this.viewStart) / span * rect.width;
+            const delta = Math.abs(x2 - clientX);
             if (delta < distance) {
               found = index;
               distance = delta;
@@ -16487,7 +16490,7 @@ var init_player = __esm({
         if (metadata?.cover) {
           this.cover.src = metadata.cover;
         }
-        const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+        const channels = Array.from({ length: buffer.numberOfChannels }, (_, i2) => buffer.getChannelData(i2));
         for (let bin = 0; bin < 16e3; bin++) {
           let power = 0;
           let count = 0;
@@ -16700,8 +16703,8 @@ var init_player = __esm({
         const span = this.buffer.duration / this.zoom;
         const fraction = (time - this.viewStart) / span;
         const bars = Math.max(1, Math.floor(width / 3));
-        for (let i = 0; i < bars; i++) {
-          const at = this.viewStart + i / bars * span;
+        for (let i2 = 0; i2 < bars; i2++) {
+          const at = this.viewStart + i2 / bars * span;
           const first = Math.floor(at / this.buffer.duration * this.waveform.length);
           const last = Math.max(first + 1, Math.ceil((at + span / bars) / this.buffer.duration * this.waveform.length));
           let power = 0;
@@ -16710,15 +16713,15 @@ var init_player = __esm({
           ctx.fillStyle = gradient;
           ctx.globalAlpha = at <= time ? 0.95 : 0.38;
           ctx.beginPath();
-          ctx.roundRect(i / bars * width, (height - bar) / 2 + 5, 2, bar, 1);
+          ctx.roundRect(i2 / bars * width, (height - bar) / 2 + 5, 2, bar, 1);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
         if (this.restartPosition !== void 0) {
-          const x = (this.restartPosition - this.viewStart) / span * width;
-          if (x >= 0 && x < width) {
+          const x2 = (this.restartPosition - this.viewStart) / span * width;
+          if (x2 >= 0 && x2 < width) {
             ctx.fillStyle = "#8ebcf1";
-            ctx.fillRect(Math.max(0, x - 1), 0, 2, height);
+            ctx.fillRect(Math.max(0, x2 - 1), 0, 2, height);
           }
         }
         ctx.fillStyle = "#b5b5b5";
@@ -16735,10 +16738,10 @@ var init_player = __esm({
         for (const [index, segment] of segments.entries()) {
           const at = this.draggingTiming?.index === index ? this.draggingTiming.preview : timingOffset(segment, index);
           if (at < this.viewStart || at >= this.viewStart + span) continue;
-          const x = Math.max(0.5, (at - this.viewStart) / span * width);
+          const x2 = Math.max(0.5, (at - this.viewStart) / span * width);
           ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, height);
+          ctx.moveTo(x2, 0);
+          ctx.lineTo(x2, height);
           ctx.stroke();
         }
       }
@@ -16817,6 +16820,757 @@ function createIni(result) {
 var init_osu = __esm({
   "src/osu.ts"() {
     "use strict";
+    init_timing();
+  }
+});
+
+// node_modules/fflate/esm/browser.js
+function deflateSync(data, opts) {
+  return dopt(data, opts || {}, 0, 0);
+}
+function strToU8(str, latin1) {
+  if (latin1) {
+    var ar_1 = new u8(str.length);
+    for (var i2 = 0; i2 < str.length; ++i2)
+      ar_1[i2] = str.charCodeAt(i2);
+    return ar_1;
+  }
+  if (te)
+    return te.encode(str);
+  var l = str.length;
+  var ar = new u8(str.length + (str.length >> 1));
+  var ai = 0;
+  var w = function(v) {
+    ar[ai++] = v;
+  };
+  for (var i2 = 0; i2 < l; ++i2) {
+    if (ai + 5 > ar.length) {
+      var n = new u8(ai + 8 + (l - i2 << 1));
+      n.set(ar);
+      ar = n;
+    }
+    var c = str.charCodeAt(i2);
+    if (c < 128 || latin1)
+      w(c);
+    else if (c < 2048)
+      w(192 | c >> 6), w(128 | c & 63);
+    else if (c > 55295 && c < 57344)
+      c = 65536 + (c & 1023 << 10) | str.charCodeAt(++i2) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+    else
+      w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
+  }
+  return slc(ar, 0, ai);
+}
+function zipSync(data, opts) {
+  if (!opts)
+    opts = {};
+  var r = {};
+  var files = [];
+  fltn(data, "", r, opts);
+  var o = 0;
+  var tot = 0;
+  for (var fn in r) {
+    var _a2 = r[fn], file = _a2[0], p = _a2[1];
+    var compression = p.level == 0 ? 0 : 8;
+    var f = strToU8(fn), s = f.length;
+    var com = p.comment, m = com && strToU8(com), ms = m && m.length;
+    var exl = exfl(p.extra);
+    if (s > 65535)
+      err(11);
+    var d = compression ? deflateSync(file, p) : file, l = d.length;
+    var c = crc2();
+    c.p(file);
+    files.push(mrg(p, {
+      size: file.length,
+      crc: c.d(),
+      c: d,
+      f,
+      m,
+      u: s != fn.length || m && com.length != ms,
+      o,
+      compression
+    }));
+    o += 30 + s + exl + l;
+    tot += 76 + 2 * (s + exl) + (ms || 0) + l;
+  }
+  var out = new u8(tot + 22), oe = o, cdl = tot - o;
+  for (var i2 = 0; i2 < files.length; ++i2) {
+    var f = files[i2];
+    wzh(out, f.o, f, f.f, f.u, f.c.length);
+    var badd = 30 + f.f.length + exfl(f.extra);
+    out.set(f.c, f.o + badd);
+    wzh(out, o, f, f.f, f.u, f.c.length, f.o, f.m), o += 16 + badd + (f.m ? f.m.length : 0);
+  }
+  wzf(out, o, files.length, cdl, oe);
+  return out;
+}
+var u8, u16, i32, fleb, fdeb, clim, freb, _a, fl, revfl, _b, fd, revfd, rev, x, i, hMap, flt, i, i, i, i, fdt, i, flm, fdm, shft, slc, ec, err, wbits, wbits16, hTree, ln, lc, clen, wfblk, wblk, deo, et, dflt, crct, crc2, dopt, mrg, wbytes, fltn, te, td, tds, exfl, wzh, wzf;
+var init_browser = __esm({
+  "node_modules/fflate/esm/browser.js"() {
+    u8 = Uint8Array;
+    u16 = Uint16Array;
+    i32 = Int32Array;
+    fleb = new u8([
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      5,
+      5,
+      5,
+      5,
+      0,
+      /* unused */
+      0,
+      0,
+      /* impossible */
+      0
+    ]);
+    fdeb = new u8([
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      10,
+      11,
+      11,
+      12,
+      12,
+      13,
+      13,
+      /* unused */
+      0,
+      0
+    ]);
+    clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+    freb = function(eb, start) {
+      var b = new u16(31);
+      for (var i2 = 0; i2 < 31; ++i2) {
+        b[i2] = start += 1 << eb[i2 - 1];
+      }
+      var r = new i32(b[30]);
+      for (var i2 = 1; i2 < 30; ++i2) {
+        for (var j = b[i2]; j < b[i2 + 1]; ++j) {
+          r[j] = j - b[i2] << 5 | i2;
+        }
+      }
+      return { b, r };
+    };
+    _a = freb(fleb, 2);
+    fl = _a.b;
+    revfl = _a.r;
+    fl[28] = 258, revfl[258] = 28;
+    _b = freb(fdeb, 0);
+    fd = _b.b;
+    revfd = _b.r;
+    rev = new u16(32768);
+    for (i = 0; i < 32768; ++i) {
+      x = (i & 43690) >> 1 | (i & 21845) << 1;
+      x = (x & 52428) >> 2 | (x & 13107) << 2;
+      x = (x & 61680) >> 4 | (x & 3855) << 4;
+      rev[i] = ((x & 65280) >> 8 | (x & 255) << 8) >> 1;
+    }
+    hMap = (function(cd, mb, r) {
+      var s = cd.length;
+      var i2 = 0;
+      var l = new u16(mb);
+      for (; i2 < s; ++i2) {
+        if (cd[i2])
+          ++l[cd[i2] - 1];
+      }
+      var le = new u16(mb);
+      for (i2 = 1; i2 < mb; ++i2) {
+        le[i2] = le[i2 - 1] + l[i2 - 1] << 1;
+      }
+      var co;
+      if (r) {
+        co = new u16(1 << mb);
+        var rvb = 15 - mb;
+        for (i2 = 0; i2 < s; ++i2) {
+          if (cd[i2]) {
+            var sv = i2 << 4 | cd[i2];
+            var r_1 = mb - cd[i2];
+            var v = le[cd[i2] - 1]++ << r_1;
+            for (var m = v | (1 << r_1) - 1; v <= m; ++v) {
+              co[rev[v] >> rvb] = sv;
+            }
+          }
+        }
+      } else {
+        co = new u16(s);
+        for (i2 = 0; i2 < s; ++i2) {
+          if (cd[i2]) {
+            co[i2] = rev[le[cd[i2] - 1]++] >> 15 - cd[i2];
+          }
+        }
+      }
+      return co;
+    });
+    flt = new u8(288);
+    for (i = 0; i < 144; ++i)
+      flt[i] = 8;
+    for (i = 144; i < 256; ++i)
+      flt[i] = 9;
+    for (i = 256; i < 280; ++i)
+      flt[i] = 7;
+    for (i = 280; i < 288; ++i)
+      flt[i] = 8;
+    fdt = new u8(32);
+    for (i = 0; i < 32; ++i)
+      fdt[i] = 5;
+    flm = /* @__PURE__ */ hMap(flt, 9, 0);
+    fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
+    shft = function(p) {
+      return (p + 7) / 8 | 0;
+    };
+    slc = function(v, s, e) {
+      if (s == null || s < 0)
+        s = 0;
+      if (e == null || e > v.length)
+        e = v.length;
+      return new u8(v.subarray(s, e));
+    };
+    ec = [
+      "unexpected EOF",
+      "invalid block type",
+      "invalid length/literal",
+      "invalid distance",
+      "stream finished",
+      "no stream handler",
+      ,
+      // determined by compression function
+      "no callback",
+      "invalid UTF-8 data",
+      "extra field too long",
+      "date not in range 1980-2099",
+      "filename too long",
+      "stream finishing",
+      "invalid zip data"
+      // determined by unknown compression method
+    ];
+    err = function(ind, msg, nt) {
+      var e = new Error(msg || ec[ind]);
+      e.code = ind;
+      if (Error.captureStackTrace)
+        Error.captureStackTrace(e, err);
+      if (!nt)
+        throw e;
+      return e;
+    };
+    wbits = function(d, p, v) {
+      v <<= p & 7;
+      var o = p / 8 | 0;
+      d[o] |= v;
+      d[o + 1] |= v >> 8;
+    };
+    wbits16 = function(d, p, v) {
+      v <<= p & 7;
+      var o = p / 8 | 0;
+      d[o] |= v;
+      d[o + 1] |= v >> 8;
+      d[o + 2] |= v >> 16;
+    };
+    hTree = function(d, mb) {
+      var t2 = [];
+      for (var i2 = 0; i2 < d.length; ++i2) {
+        if (d[i2])
+          t2.push({ s: i2, f: d[i2] });
+      }
+      var s = t2.length;
+      var t22 = t2.slice();
+      if (!s)
+        return { t: et, l: 0 };
+      if (s == 1) {
+        var v = new u8(t2[0].s + 1);
+        v[t2[0].s] = 1;
+        return { t: v, l: 1 };
+      }
+      t2.sort(function(a, b) {
+        return a.f - b.f;
+      });
+      t2.push({ s: -1, f: 25001 });
+      var l = t2[0], r = t2[1], i0 = 0, i1 = 1, i22 = 2;
+      t2[0] = { s: -1, f: l.f + r.f, l, r };
+      while (i1 != s - 1) {
+        l = t2[t2[i0].f < t2[i22].f ? i0++ : i22++];
+        r = t2[i0 != i1 && t2[i0].f < t2[i22].f ? i0++ : i22++];
+        t2[i1++] = { s: -1, f: l.f + r.f, l, r };
+      }
+      var maxSym = t22[0].s;
+      for (var i2 = 1; i2 < s; ++i2) {
+        if (t22[i2].s > maxSym)
+          maxSym = t22[i2].s;
+      }
+      var tr = new u16(maxSym + 1);
+      var mbt = ln(t2[i1 - 1], tr, 0);
+      if (mbt > mb) {
+        var i2 = 0, dt = 0;
+        var lft = mbt - mb, cst = 1 << lft;
+        t22.sort(function(a, b) {
+          return tr[b.s] - tr[a.s] || a.f - b.f;
+        });
+        for (; i2 < s; ++i2) {
+          var i2_1 = t22[i2].s;
+          if (tr[i2_1] > mb) {
+            dt += cst - (1 << mbt - tr[i2_1]);
+            tr[i2_1] = mb;
+          } else
+            break;
+        }
+        dt >>= lft;
+        while (dt > 0) {
+          var i2_2 = t22[i2].s;
+          if (tr[i2_2] < mb)
+            dt -= 1 << mb - tr[i2_2]++ - 1;
+          else
+            ++i2;
+        }
+        for (; i2 >= 0 && dt; --i2) {
+          var i2_3 = t22[i2].s;
+          if (tr[i2_3] == mb) {
+            --tr[i2_3];
+            ++dt;
+          }
+        }
+        mbt = mb;
+      }
+      return { t: new u8(tr), l: mbt };
+    };
+    ln = function(n, l, d) {
+      return n.s == -1 ? Math.max(ln(n.l, l, d + 1), ln(n.r, l, d + 1)) : l[n.s] = d;
+    };
+    lc = function(c) {
+      var s = c.length;
+      while (s && !c[--s])
+        ;
+      var cl = new u16(++s);
+      var cli = 0, cln = c[0], cls = 1;
+      var w = function(v) {
+        cl[cli++] = v;
+      };
+      for (var i2 = 1; i2 <= s; ++i2) {
+        if (c[i2] == cln && i2 != s)
+          ++cls;
+        else {
+          if (!cln && cls > 2) {
+            for (; cls > 138; cls -= 138)
+              w(32754);
+            if (cls > 2) {
+              w(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
+              cls = 0;
+            }
+          } else if (cls > 3) {
+            w(cln), --cls;
+            for (; cls > 6; cls -= 6)
+              w(8304);
+            if (cls > 2)
+              w(cls - 3 << 5 | 8208), cls = 0;
+          }
+          while (cls--)
+            w(cln);
+          cls = 1;
+          cln = c[i2];
+        }
+      }
+      return { c: cl.subarray(0, cli), n: s };
+    };
+    clen = function(cf, cl) {
+      var l = 0;
+      for (var i2 = 0; i2 < cl.length; ++i2)
+        l += cf[i2] * cl[i2];
+      return l;
+    };
+    wfblk = function(out, pos, dat) {
+      var s = dat.length;
+      var o = shft(pos + 2);
+      out[o] = s & 255;
+      out[o + 1] = s >> 8;
+      out[o + 2] = out[o] ^ 255;
+      out[o + 3] = out[o + 1] ^ 255;
+      for (var i2 = 0; i2 < s; ++i2)
+        out[o + i2 + 4] = dat[i2];
+      return (o + 4 + s) * 8;
+    };
+    wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p) {
+      wbits(out, p++, final);
+      ++lf[256];
+      var _a2 = hTree(lf, 15), dlt = _a2.t, mlb = _a2.l;
+      var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
+      var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
+      var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
+      var lcfreq = new u16(19);
+      for (var i2 = 0; i2 < lclt.length; ++i2)
+        ++lcfreq[lclt[i2] & 31];
+      for (var i2 = 0; i2 < lcdt.length; ++i2)
+        ++lcfreq[lcdt[i2] & 31];
+      var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
+      var nlcc = 19;
+      for (; nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
+        ;
+      var flen = bl + 5 << 3;
+      var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
+      var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
+      if (bs >= 0 && flen <= ftlen && flen <= dtlen)
+        return wfblk(out, p, dat.subarray(bs, bs + bl));
+      var lm, ll, dm, dl;
+      wbits(out, p, 1 + (dtlen < ftlen)), p += 2;
+      if (dtlen < ftlen) {
+        lm = hMap(dlt, mlb, 0), ll = dlt, dm = hMap(ddt, mdb, 0), dl = ddt;
+        var llm = hMap(lct, mlcb, 0);
+        wbits(out, p, nlc - 257);
+        wbits(out, p + 5, ndc - 1);
+        wbits(out, p + 10, nlcc - 4);
+        p += 14;
+        for (var i2 = 0; i2 < nlcc; ++i2)
+          wbits(out, p + 3 * i2, lct[clim[i2]]);
+        p += 3 * nlcc;
+        var lcts = [lclt, lcdt];
+        for (var it = 0; it < 2; ++it) {
+          var clct = lcts[it];
+          for (var i2 = 0; i2 < clct.length; ++i2) {
+            var len = clct[i2] & 31;
+            wbits(out, p, llm[len]), p += lct[len];
+            if (len > 15)
+              wbits(out, p, clct[i2] >> 5 & 127), p += clct[i2] >> 12;
+          }
+        }
+      } else {
+        lm = flm, ll = flt, dm = fdm, dl = fdt;
+      }
+      for (var i2 = 0; i2 < li; ++i2) {
+        var sym = syms[i2];
+        if (sym > 255) {
+          var len = sym >> 18 & 31;
+          wbits16(out, p, lm[len + 257]), p += ll[len + 257];
+          if (len > 7)
+            wbits(out, p, sym >> 23 & 31), p += fleb[len];
+          var dst = sym & 31;
+          wbits16(out, p, dm[dst]), p += dl[dst];
+          if (dst > 3)
+            wbits16(out, p, sym >> 5 & 8191), p += fdeb[dst];
+        } else {
+          wbits16(out, p, lm[sym]), p += ll[sym];
+        }
+      }
+      wbits16(out, p, lm[256]);
+      return p + ll[256];
+    };
+    deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
+    et = /* @__PURE__ */ new u8(0);
+    dflt = function(dat, lvl, plvl, pre, post, st) {
+      var s = st.z || dat.length;
+      var o = new u8(pre + s + 5 * (1 + Math.ceil(s / 7e3)) + post);
+      var w = o.subarray(pre, o.length - post);
+      var lst = st.l;
+      var pos = (st.r || 0) & 7;
+      if (lvl) {
+        if (pos)
+          w[0] = st.r >> 3;
+        var opt = deo[lvl - 1];
+        var n = opt >> 13, c = opt & 8191;
+        var msk_1 = (1 << plvl) - 1;
+        var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
+        var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
+        var hsh = function(i3) {
+          return (dat[i3] ^ dat[i3 + 1] << bs1_1 ^ dat[i3 + 2] << bs2_1) & msk_1;
+        };
+        var syms = new i32(25e3);
+        var lf = new u16(288), df = new u16(32);
+        var lc_1 = 0, eb = 0, i2 = st.i || 0, li = 0, wi = st.w || 0, bs = 0;
+        for (; i2 + 2 < s; ++i2) {
+          var hv = hsh(i2);
+          var imod = i2 & 32767, pimod = head[hv];
+          prev[imod] = pimod;
+          head[hv] = imod;
+          if (wi <= i2) {
+            var rem = s - i2;
+            if ((lc_1 > 7e3 || li > 24576) && (rem > 423 || !lst)) {
+              pos = wblk(dat, w, 0, syms, lf, df, eb, li, bs, i2 - bs, pos);
+              li = lc_1 = eb = 0, bs = i2;
+              for (var j = 0; j < 286; ++j)
+                lf[j] = 0;
+              for (var j = 0; j < 30; ++j)
+                df[j] = 0;
+            }
+            var l = 2, d = 0, ch_1 = c, dif = imod - pimod & 32767;
+            if (rem > 2 && hv == hsh(i2 - dif)) {
+              var maxn = Math.min(n, rem) - 1;
+              var maxd = Math.min(32767, i2);
+              var ml = Math.min(258, rem);
+              while (dif <= maxd && --ch_1 && imod != pimod) {
+                if (dat[i2 + l] == dat[i2 + l - dif]) {
+                  var nl = 0;
+                  for (; nl < ml && dat[i2 + nl] == dat[i2 + nl - dif]; ++nl)
+                    ;
+                  if (nl > l) {
+                    l = nl, d = dif;
+                    if (nl > maxn)
+                      break;
+                    var mmd = Math.min(dif, nl - 2);
+                    var md = 0;
+                    for (var j = 0; j < mmd; ++j) {
+                      var ti = i2 - dif + j & 32767;
+                      var pti = prev[ti];
+                      var cd = ti - pti & 32767;
+                      if (cd > md)
+                        md = cd, pimod = ti;
+                    }
+                  }
+                }
+                imod = pimod, pimod = prev[imod];
+                dif += imod - pimod & 32767;
+              }
+            }
+            if (d) {
+              syms[li++] = 268435456 | revfl[l] << 18 | revfd[d];
+              var lin = revfl[l] & 31, din = revfd[d] & 31;
+              eb += fleb[lin] + fdeb[din];
+              ++lf[257 + lin];
+              ++df[din];
+              wi = i2 + l;
+              ++lc_1;
+            } else {
+              syms[li++] = dat[i2];
+              ++lf[dat[i2]];
+            }
+          }
+        }
+        for (i2 = Math.max(i2, wi); i2 < s; ++i2) {
+          syms[li++] = dat[i2];
+          ++lf[dat[i2]];
+        }
+        pos = wblk(dat, w, lst, syms, lf, df, eb, li, bs, i2 - bs, pos);
+        if (!lst) {
+          st.r = pos & 7 | w[pos / 8 | 0] << 3;
+          pos -= 7;
+          st.h = head, st.p = prev, st.i = i2, st.w = wi;
+        }
+      } else {
+        for (var i2 = st.w || 0; i2 < s + lst; i2 += 65535) {
+          var e = i2 + 65535;
+          if (e >= s) {
+            w[pos / 8 | 0] = lst;
+            e = s;
+          }
+          pos = wfblk(w, pos + 1, dat.subarray(i2, e));
+        }
+        st.i = s;
+      }
+      return slc(o, 0, pre + shft(pos) + post);
+    };
+    crct = /* @__PURE__ */ (function() {
+      var t2 = new Int32Array(256);
+      for (var i2 = 0; i2 < 256; ++i2) {
+        var c = i2, k = 9;
+        while (--k)
+          c = (c & 1 && -306674912) ^ c >>> 1;
+        t2[i2] = c;
+      }
+      return t2;
+    })();
+    crc2 = function() {
+      var c = -1;
+      return {
+        p: function(d) {
+          var cr = c;
+          for (var i2 = 0; i2 < d.length; ++i2)
+            cr = crct[cr & 255 ^ d[i2]] ^ cr >>> 8;
+          c = cr;
+        },
+        d: function() {
+          return ~c;
+        }
+      };
+    };
+    dopt = function(dat, opt, pre, post, st) {
+      if (!st) {
+        st = { l: 1 };
+        if (opt.dictionary) {
+          var dict = opt.dictionary.subarray(-32768);
+          var newDat = new u8(dict.length + dat.length);
+          newDat.set(dict);
+          newDat.set(dat, dict.length);
+          dat = newDat;
+          st.w = dict.length;
+        }
+      }
+      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+    };
+    mrg = function(a, b) {
+      var o = {};
+      for (var k in a)
+        o[k] = a[k];
+      for (var k in b)
+        o[k] = b[k];
+      return o;
+    };
+    wbytes = function(d, b, v) {
+      for (; v; ++b)
+        d[b] = v, v >>>= 8;
+    };
+    fltn = function(d, p, t2, o) {
+      for (var k in d) {
+        var val = d[k], n = p + k, op = o;
+        if (Array.isArray(val))
+          op = mrg(o, val[1]), val = val[0];
+        if (ArrayBuffer.isView(val))
+          t2[n] = [val, op];
+        else {
+          t2[n += "/"] = [new u8(0), op];
+          fltn(val, n, t2, o);
+        }
+      }
+    };
+    te = typeof TextEncoder != "undefined" && /* @__PURE__ */ new TextEncoder();
+    td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder();
+    tds = 0;
+    try {
+      td.decode(et, { stream: true });
+      tds = 1;
+    } catch (e) {
+    }
+    exfl = function(ex) {
+      var le = 0;
+      if (ex) {
+        for (var k in ex) {
+          var l = ex[k].length;
+          if (l > 65535)
+            err(9);
+          le += l + 4;
+        }
+      }
+      return le;
+    };
+    wzh = function(d, b, f, fn, u, c, ce, co) {
+      var fl2 = fn.length, ex = f.extra, col = co && co.length;
+      var exl = exfl(ex);
+      wbytes(d, b, ce != null ? 33639248 : 67324752), b += 4;
+      if (ce != null)
+        d[b++] = 20, d[b++] = f.os;
+      d[b] = 20, b += 2;
+      d[b++] = f.flag << 1 | (c < 0 && 8), d[b++] = u && 8;
+      d[b++] = f.compression & 255, d[b++] = f.compression >> 8;
+      var dt = new Date(f.mtime == null ? Date.now() : f.mtime), y = dt.getFullYear() - 1980;
+      if (y < 0 || y > 119)
+        err(10);
+      wbytes(d, b, y << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b += 4;
+      if (c != -1) {
+        wbytes(d, b, f.crc);
+        wbytes(d, b + 4, c < 0 ? -c - 2 : c);
+        wbytes(d, b + 8, f.size);
+      }
+      wbytes(d, b + 12, fl2);
+      wbytes(d, b + 14, exl), b += 16;
+      if (ce != null) {
+        wbytes(d, b, col);
+        wbytes(d, b + 6, f.attrs);
+        wbytes(d, b + 10, ce), b += 14;
+      }
+      d.set(fn, b);
+      b += fl2;
+      if (exl) {
+        for (var k in ex) {
+          var exf = ex[k], l = exf.length;
+          wbytes(d, b, +k);
+          wbytes(d, b + 2, l);
+          d.set(exf, b + 4), b += 4 + l;
+        }
+      }
+      if (col)
+        d.set(co, b), b += col;
+      return b;
+    };
+    wzf = function(o, b, c, d, e) {
+      wbytes(o, b, 101010256);
+      wbytes(o, b + 8, c);
+      wbytes(o, b + 10, c);
+      wbytes(o, b + 12, d);
+      wbytes(o, b + 16, e);
+    };
+  }
+});
+
+// src/rhm.ts
+function createRhm(result, audioFilename2, audio, cover) {
+  if (!audio.length || !result.segments.length || !Number.isFinite(result.duration) || result.duration <= 0) {
+    throw new Error("Audio and tempo sections are required for .rhm export.");
+  }
+  const timingPoints = result.segments.map((segment, index) => {
+    const offset = Math.round(timingOffset(segment, index) * 1e3);
+    if (!Number.isFinite(offset) || offset < 0 || !Number.isFinite(segment.bpm) || segment.bpm <= 0) {
+      throw new Error("Invalid .rhm timing point.");
+    }
+    return { OffsetMs: offset, Bpm: Math.round(segment.bpm * 100) / 100 };
+  });
+  const filename = audioFilename2.replace(/[\r\n]/g, "");
+  const title = filename.replace(/\.[^.]+$/, "");
+  const entries = { audio };
+  const picture = cover?.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (picture) entries.cover = Uint8Array.from(atob(picture[1]), (char) => char.charCodeAt(0));
+  entries.map = strToU8(JSON.stringify({
+    OnlineId: null,
+    OnlineStatus: null,
+    LegacyId: null,
+    SongName: title,
+    Title: title,
+    Mappers: ["TempoMark"],
+    IsExplicit: false,
+    Duration: Math.round(result.duration * 1e3),
+    Difficulty: 1,
+    CustomDifficultyName: "Tempo map",
+    StarRating: 0,
+    // Leave optional hitsound fields absent, as in the game's own timing templates.
+    Notes: [],
+    AudioFileName: filename,
+    ImagePath: picture ? "cover" : null,
+    AudioTimingMode: "Native",
+    TimingPoints: timingPoints
+  }));
+  return zipSync(entries, { level: 0 });
+}
+var init_rhm = __esm({
+  "src/rhm.ts"() {
+    "use strict";
+    init_browser();
     init_timing();
   }
 });
@@ -16952,6 +17706,7 @@ function resetSongTools() {
 function updateExportButtons() {
   exportOsu.disabled = !exportResult?.segments.length;
   exportIni.disabled = !exportResult?.segments.length;
+  exportRhm.disabled = exportingRhm || !exportResult?.segments.length || !activeTrack?.file || choose.disabled;
 }
 function downloadTimings(format) {
   if (!exportResult?.segments.length) return;
@@ -16962,6 +17717,27 @@ function downloadTimings(format) {
   link.download = audioFilename.replace(/\.[^.]+$/, "") + " [TempoMark]." + format;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1e3);
+}
+async function downloadRhm() {
+  if (exportingRhm || !exportResult?.segments.length || !activeTrack?.file || choose.disabled) return;
+  const track = activeTrack;
+  const result = structuredClone(exportResult);
+  exportingRhm = true;
+  updateExportButtons();
+  try {
+    const archive = createRhm(result, track.filename, new Uint8Array(await track.file.arrayBuffer()), track.metadata.cover);
+    const url = URL.createObjectURL(new Blob([new Uint8Array(archive)], { type: "application/zip" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = track.filename.replace(/\.[^.]+$/, "") + " [TempoMark].rhm";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    exportingRhm = false;
+    updateExportButtons();
+  }
 }
 async function processFile(file) {
   if (choose.disabled) return;
@@ -16976,6 +17752,7 @@ async function processFile(file) {
   element("loading").hidden = false;
   exportOsu.disabled = true;
   exportIni.disabled = true;
+  exportRhm.disabled = true;
   exportResult = void 0;
   history = new TimingHistory();
   resetSongTools();
@@ -16992,7 +17769,7 @@ async function processFile(file) {
     const samples = new Float32Array(audio.length);
     for (let channel = 0; channel < audio.numberOfChannels; channel++) {
       const source = audio.getChannelData(channel);
-      for (let i = 0; i < samples.length; i++) samples[i] += source[i] / audio.numberOfChannels;
+      for (let i2 = 0; i2 < samples.length; i2++) samples[i2] += source[i2] / audio.numberOfChannels;
     }
     worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     const analyzer = worker;
@@ -17003,7 +17780,7 @@ async function processFile(file) {
     });
     const bridge = window.songMetadata;
     const metadata = await bridge?.read(file).catch(() => void 0);
-    const track = { filename: file.name, audio, result, history, metadata: { ...metadata, size: file.size } };
+    const track = { filename: file.name, file, audio, result, history, metadata: { ...metadata, size: file.size } };
     sessionTracks.set(key, track);
     activateTrack(track);
   } catch (error) {
@@ -17012,8 +17789,8 @@ async function processFile(file) {
     element("loading").hidden = true;
     status.hidden = false;
     worker?.terminate();
-    updateExportButtons();
     choose.disabled = false;
+    updateExportButtons();
     renderRecentTracks();
   }
 }
@@ -17032,6 +17809,7 @@ function render(filename, result) {
   audioFilename = filename;
   exportOsu.disabled = !result.segments.length;
   exportIni.disabled = !result.segments.length;
+  exportRhm.disabled = exportingRhm || !result.segments.length || !activeTrack?.file || choose.disabled;
   status.textContent = filename;
   element("main-bpm").textContent = result.mainBpm === null ? "\u2014" : number.format(result.mainBpm);
   const changes = result.segments.filter((segment, index, all) => index > 0 && Math.abs(segment.bpm - all[index - 1].bpm) > 1e-6).length;
@@ -17132,19 +17910,22 @@ function render(filename, result) {
   }
   resultPanel.hidden = false;
 }
-var exportIni, exportOsu, exportResult, audioFilename, history, tapTempo, sessionTracks, activeTrack, input, choose, dropArea, status, resultPanel, rows, number, player;
+var exportIni, exportOsu, exportRhm, exportingRhm, exportResult, audioFilename, history, tapTempo, sessionTracks, activeTrack, input, choose, dropArea, status, resultPanel, rows, number, player;
 var init_renderer = __esm({
   "src/renderer.ts"() {
     "use strict";
     init_timing();
     init_player();
     init_osu();
+    init_rhm();
     init_history();
     init_tap_tempo();
     init_session_cache();
     init_settings();
     exportIni = element("export-ini");
     exportOsu = element("export-osu");
+    exportRhm = element("export-rhm");
+    exportingRhm = false;
     audioFilename = "";
     history = new TimingHistory();
     tapTempo = new TapTempo();
@@ -17155,6 +17936,9 @@ var init_renderer = __esm({
     });
     exportOsu.addEventListener("click", () => downloadTimings("osu"));
     exportIni.addEventListener("click", () => downloadTimings("ini"));
+    exportRhm.addEventListener("click", () => {
+      void downloadRhm();
+    });
     element("add-timing").addEventListener("click", () => {
       if (!exportResult) return;
       element("new-timing-ms").value = "";
@@ -17782,8 +18566,8 @@ var ParserFactory = class {
   }
 };
 function getExtension(fname) {
-  const i = fname.lastIndexOf(".");
-  return i === -1 ? "" : fname.substring(i);
+  const i2 = fname.lastIndexOf(".");
+  return i2 === -1 ? "" : fname.substring(i2);
 }
 
 // node_modules/music-metadata/lib/core.js
@@ -17823,8 +18607,8 @@ browserWindow.songMetadata = {
     const picture = metadata.common.picture?.[0];
     if (!picture || !["image/jpeg", "image/png", "image/webp"].includes(picture.format)) return {};
     let binary = "";
-    for (let i = 0; i < picture.data.length; i += 8192) {
-      binary += String.fromCharCode(...picture.data.subarray(i, i + 8192));
+    for (let i2 = 0; i2 < picture.data.length; i2 += 8192) {
+      binary += String.fromCharCode(...picture.data.subarray(i2, i2 + 8192));
     }
     return { cover: `data:${picture.format};base64,${btoa(binary)}` };
   }

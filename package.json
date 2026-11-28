@@ -1,7 +1,7 @@
 {
   "name": "tempomark",
   "description": "A local BPM analyzer and audio timing editor for the web, Windows, and Linux.",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "author": "nosok",
   "license": "MIT",
   "homepage": "https://github.com/noosok/TempoMark",
@@ -13,7 +13,7 @@
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc && esbuild src/worker.ts --bundle --format=esm --platform=browser --outfile=dist/worker.js",
+    "build": "tsc && esbuild src/worker.ts --bundle --format=esm --platform=browser --outfile=dist/worker.js && esbuild src/rhm.ts --bundle --format=esm --platform=browser --outfile=dist/rhm.js",
     "build:web": "node scripts/build-web.mjs",
     "start": "npm run build && electron .",
     "test": "npm run build && node --test",
@@ -31,6 +31,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "fflate": "0.8.3",
     "fft.js": "^4.0.4",
     "music-metadata": "^13.0.2"
   }

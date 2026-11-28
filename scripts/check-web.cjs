@@ -61,6 +61,19 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     if(clock==='0:00.000') throw Error('Audio did not play after user gesture');
     return clock;
   })()`, true);
+  const exportedRhm = resolve(app.getPath('userData'), 'export-check.rhm');
+  const download = new Promise((resolve, reject) => {
+    window.webContents.session.once('will-download', (_event, item) => {
+      item.setSavePath(exportedRhm);
+      item.once('done', (_event, state) => state === 'completed' ? resolve() : reject(Error('RHM download: ' + state)));
+    });
+  });
+  await window.webContents.executeJavaScript("document.getElementById('export-rhm').click()", true);
+  await download;
+  const { unzipSync, strFromU8 } = require('fflate');
+  const rhm = unzipSync(await readFile(exportedRhm));
+  const map = JSON.parse(strFromU8(rhm.map));
+  if (map.TimingPoints[0].Bpm !== 120 || map.Notes.length !== 0 || map.Difficulty !== 1 || 'HitSounds' in map || 'HitSoundIndices' in map || strFromU8(rhm.audio.subarray(0, 4)) !== 'RIFF') throw Error('Invalid RHM download');
   window.setSize(390, 844);
   const mobile = await window.webContents.executeJavaScript(`new Promise(resolve=>setTimeout(()=>{
     const rect=document.getElementById('player').getBoundingClientRect();
@@ -80,6 +93,6 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     return true;
   })()`);
   if (errors.length) throw Error(errors.join('\n'));
-  console.log(JSON.stringify({ ...result, playback, mobile, offlineReload: offline }));
+  console.log(JSON.stringify({ ...result, playback, rhmExport: true, mobile, offlineReload: offline }));
   clearTimeout(watchdog); window.destroy(); app.exit(0);
 })().catch(error => { console.error(error); clearTimeout(watchdog); server?.close(); window?.destroy(); app.exit(1); });

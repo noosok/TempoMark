@@ -42,7 +42,7 @@ const ru: Record<string, string> = {
   'This combination is already used.': 'Это сочетание уже используется.',
   'Find the tempo. Follow every change.': 'Найди темп. Следи за каждым изменением.',
   'Drop your audio here': 'Перетащите аудио сюда', 'Choose file': 'Выбрать файл',
-  'Export .osu': 'Экспорт .osu', 'Export .ini': 'Экспорт .ini',
+  'Export .osu': 'Экспорт .osu', 'Export .ini': 'Экспорт .ini', 'Export .rhm': 'Экспорт .rhm',
   'Import song': 'Открыть трек', 'Tempo sections': 'Участки темпа',
   'Start': 'Начало', 'End': 'Конец', 'Actions': 'Действия', 'ms': 'мс',
   'Metronome': 'Метроном', 'Volume': 'Громкость', 'Speed': 'Скорость',

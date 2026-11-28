@@ -1,6 +1,7 @@
 import { timingOffset, timingMoveBounds, moveTiming, setTimingBpm } from './timing.js';
 import { SongPlayer } from './player.js';
 import { createOsu, createIni } from './osu.js';
+import { createRhm } from './rhm.js';
 import { TimingHistory } from './history.js';
 import { TapTempo } from './tap-tempo.js';
 import { SessionCache } from './session-cache.js';
@@ -13,11 +14,13 @@ function element<T extends HTMLElement>(id: string): T {
 
 const exportIni = element<HTMLButtonElement>('export-ini');
 const exportOsu = element<HTMLButtonElement>('export-osu');
+const exportRhm = element<HTMLButtonElement>('export-rhm');
+let exportingRhm = false;
 let exportResult: Analysis | undefined;
 let audioFilename = '';
 let history = new TimingHistory();
 const tapTempo = new TapTempo();
-type CachedTrack = { filename: string; audio: AudioBuffer; result: Analysis; history: TimingHistory;
+type CachedTrack = { filename: string; file: File; audio: AudioBuffer; result: Analysis; history: TimingHistory;
   metadata: { path?: string; cover?: string; size: number } };
 const sessionTracks = new SessionCache<CachedTrack>();
 let activeTrack: CachedTrack | undefined;
@@ -65,6 +68,7 @@ function resetSongTools(): void {
 function updateExportButtons(): void {
   exportOsu.disabled = !exportResult?.segments.length;
   exportIni.disabled = !exportResult?.segments.length;
+  exportRhm.disabled = exportingRhm || !exportResult?.segments.length || !activeTrack?.file || choose.disabled;
 }
 
 function downloadTimings(format: 'osu' | 'ini'): void {
@@ -80,6 +84,29 @@ function downloadTimings(format: 'osu' | 'ini'): void {
 
 exportOsu.addEventListener('click', () => downloadTimings('osu'));
 exportIni.addEventListener('click', () => downloadTimings('ini'));
+exportRhm.addEventListener('click', () => { void downloadRhm(); });
+
+async function downloadRhm(): Promise<void> {
+  if (exportingRhm || !exportResult?.segments.length || !activeTrack?.file || choose.disabled) return;
+  const track = activeTrack;
+  const result = structuredClone(exportResult);
+  exportingRhm = true;
+  updateExportButtons();
+  try {
+    const archive = createRhm(result, track.filename, new Uint8Array(await track.file.arrayBuffer()), track.metadata.cover);
+    const url = URL.createObjectURL(new Blob([new Uint8Array(archive)], { type: 'application/zip' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = track.filename.replace(/\.[^.]+$/, '') + ' [TempoMark].rhm';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    exportingRhm = false;
+    updateExportButtons();
+  }
+}
 
 element<HTMLButtonElement>('add-timing').addEventListener('click', () => {
   if (!exportResult) return;
@@ -188,6 +215,7 @@ async function processFile(file: File): Promise<void> {
   element('loading').hidden = false;
   exportOsu.disabled = true;
   exportIni.disabled = true;
+  exportRhm.disabled = true;
   exportResult = undefined;
   history = new TimingHistory();
   resetSongTools();
@@ -217,7 +245,7 @@ async function processFile(file: File): Promise<void> {
     });
     const bridge = (window as unknown as { songMetadata?: { read(file: File): Promise<{ path?: string; cover?: string }> } }).songMetadata;
     const metadata = await bridge?.read(file).catch(() => undefined);
-    const track: CachedTrack = { filename: file.name, audio, result, history, metadata: { ...metadata, size: file.size } };
+    const track: CachedTrack = { filename: file.name, file, audio, result, history, metadata: { ...metadata, size: file.size } };
     sessionTracks.set(key, track);
     activateTrack(track);
   } catch (error) {
@@ -226,8 +254,8 @@ async function processFile(file: File): Promise<void> {
     element('loading').hidden = true;
     status.hidden = false;
     worker?.terminate();
-    updateExportButtons();
     choose.disabled = false;
+    updateExportButtons();
     renderRecentTracks();
 
   }
@@ -246,6 +274,7 @@ function render(filename: string, result: Analysis): void {
   audioFilename = filename;
   exportOsu.disabled = !result.segments.length;
   exportIni.disabled = !result.segments.length;
+  exportRhm.disabled = exportingRhm || !result.segments.length || !activeTrack?.file || choose.disabled;
   status.textContent = filename;
   element('main-bpm').textContent = result.mainBpm === null ? '—' : number.format(result.mainBpm);
   const changes = result.segments.filter((segment, index, all) => index > 0

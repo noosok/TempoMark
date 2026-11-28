@@ -11,7 +11,7 @@ A BPM analyzer and audio timing editor for the web, Windows, and Linux. Find tem
 - Manual BPM and millisecond offset editing, with undo and redo.
 - A metronome with adjustable beat subdivisions and independent volume controls.
 - Repeat playback from a saved position and Tap BPM.
-- Export timing data as `.osu` or `.ini` files.
+- Export timing data as `.osu`, `.ini`, or Rhythia `.rhm` files.
 - Instant switching between the three most recent tracks in the current session, including manual edits and undo history.
 - A 10-band equalizer with preamp, presets, and bypass.
 - Custom keyboard shortcuts, interface scaling, and ten interface languages.
@@ -24,8 +24,8 @@ Get the ready-to-run builds from [GitHub Releases](https://github.com/noosok/Tem
 
 | System | Archive |
 | --- | --- |
-| Windows x64 | `TempoMark-0.1.0-windows-x64.zip` |
-| Linux x64 | `TempoMark-0.1.0-linux-x64.tar.gz` |
+| Windows x64 | `TempoMark-0.1.2-windows-x64.zip` |
+| Linux x64 | `TempoMark-0.1.2-linux-x64.tar.gz` |
 
 No Node.js or npm installation is required. Extract the entire archive and keep its files together.
 
@@ -38,8 +38,8 @@ Extract the Windows ZIP and open `TempoMark.exe`.
 Extract the Linux archive, then run `tempomark` from the extracted folder:
 
 ```bash
-tar -xzf TempoMark-0.1.0-linux-x64.tar.gz
-cd TempoMark-0.1.0-linux-x64
+tar -xzf TempoMark-0.1.2-linux-x64.tar.gz
+cd TempoMark-0.1.2-linux-x64
 ./tempomark
 ```
 
@@ -110,6 +110,10 @@ You can reassign playback, repeat, and wheel controls in Settings. Typing in tex
 English, Russian, Polish, German, French, Turkish, Spanish, Brazilian Portuguese, Italian, and Japanese.
 
 Change the language under **Settings > Interface > Language**. Language, interface size, keyboard shortcuts, equalizer settings, volumes, and metronome preferences are saved locally.
+
+## Rhythia export
+
+The `.rhm` export creates a timing template containing the original audio, embedded cover art when available, and all current BPM changes and offsets. It contains no notes; add them in the Rhythia editor. Timing-template imports with and without cover art and with multiple BPM points have been checked in the Windows version of Rhythia.
 
 ## Accuracy
 

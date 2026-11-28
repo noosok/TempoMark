@@ -13,6 +13,7 @@ const assets = new Map([
   ['/style.css', 'ui/style.css'],
   ['/renderer.js', 'dist/renderer.js'],
   ['/osu.js', 'dist/osu.js'],
+  ['/rhm.js', 'dist/rhm.js'],
   ['/player.js', 'dist/player.js'],
   ['/icons.js', 'dist/icons.js'],
   ['/click.wav', 'ui/click.wav'],

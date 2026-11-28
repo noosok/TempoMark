@@ -1,7 +1,7 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'tempomark-' + encodeURIComponent(scope.pathname) + '-';
-const cacheName = cachePrefix + 'a0a0f3f5322c7dc9';
-const files = ["LICENSE.txt","app-icon.png","click.wav","icons/icon-192.png","icons/icon-512.png","index.html","licenses/tabler-icons.txt","manifest.webmanifest","renderer.js","renderer.js.LEGAL.txt","style.css","web.css","worker.js"];
+const cacheName = cachePrefix + 'b06744fe2dfec9d9';
+const files = ["LICENSE.txt","app-icon.png","click.wav","icons/icon-192.png","icons/icon-512.png","index.html","licenses/fflate.txt","licenses/tabler-icons.txt","manifest.webmanifest","renderer.js","renderer.js.LEGAL.txt","style.css","web.css","worker.js"];
 const assetURLs = new Set(files.map(file => new URL(file, scope).href));
 
 self.addEventListener('install', event => {
