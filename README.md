@@ -1,6 +1,6 @@
 # TempoMark
 
-A Windows desktop app for finding BPM, following tempo changes, and editing audio timings. Audio is processed locally on your computer.
+A desktop BPM analyzer and audio timing editor for Windows and Linux. Find tempo changes, adjust beat timings, and practice with a metronome. Audio is processed locally on your computer.
 
 ## Features
 
@@ -14,11 +14,38 @@ A Windows desktop app for finding BPM, following tempo changes, and editing audi
 - A 10-band equalizer with preamp, presets, and bypass.
 - Custom keyboard shortcuts, interface scaling, and ten interface languages.
 
-English is the default language. This repository currently contains the Electron desktop app.
+English is the default language.
 
-## Getting started
+## Download
 
-Requirements: Windows and Node.js 24 with npm. An internet connection is needed for the initial dependency installation.
+Get the ready-to-run builds from [GitHub Releases](https://github.com/noosok/TempoMark/releases/latest). Choose the archive for your system:
+
+| System | Archive |
+| --- | --- |
+| Windows x64 | `TempoMark-0.1.0-windows-x64.zip` |
+| Linux x64 | `TempoMark-0.1.0-linux-x64.tar.gz` |
+
+No Node.js or npm installation is required. Extract the entire archive and keep its files together.
+
+### Download for Windows
+
+Extract the Windows ZIP and open `TempoMark.exe`.
+
+### Download for Linux
+
+Extract the Linux archive, then run `tempomark` from the extracted folder:
+
+```bash
+tar -xzf TempoMark-0.1.0-linux-x64.tar.gz
+cd TempoMark-0.1.0-linux-x64
+./tempomark
+```
+
+Requires a Linux desktop with the system libraries used by Electron. The Linux build was cross-built on Windows; playback on Linux has not yet been tested.
+
+## Run from source
+
+Requirements: Windows or a Linux desktop and Node.js 24 with npm. An internet connection is needed for the initial dependency installation.
 
 Download or clone the repository, open a terminal in its folder, and run:
 
@@ -27,7 +54,7 @@ npm ci
 npm start
 ```
 
-You can also double-click `TempoMark.cmd`. It installs dependencies when needed, builds the app, and launches it.
+On Windows, you can also double-click `TempoMark.cmd`. It installs dependencies when needed, builds the app, and launches it.
 
 Electron is pinned to the tested version in `package.json` and `package-lock.json`. Use `npm ci` to install matching dependencies.
 
@@ -73,6 +100,15 @@ Check beat alignment by listening with the metronome, and adjust BPM or offsets 
 npm run build
 npm test
 ```
+
+Build the ready-to-run Windows x64 ZIP or Linux x64 archive:
+
+```powershell
+npm run package:win
+npm run package:linux
+```
+
+The archive is created in `release/`. The build includes the tested Electron runtime and the required production dependencies.
 
 Tests cover synthesized audio, timing edits, undo history, exports, session caching, equalizer behavior, and interface logic.
 
