@@ -1,0 +1,112 @@
+# TempoMark
+
+A Windows desktop app for finding BPM, following tempo changes, and editing audio timings. Audio is processed locally on your computer.
+
+## Features
+
+- Automatic BPM analysis and tempo change detection.
+- A zoomable waveform with draggable timing markers.
+- Manual BPM and millisecond offset editing, with undo and redo.
+- A metronome with adjustable beat subdivisions and independent volume controls.
+- Repeat playback from a saved position and Tap BPM.
+- Export timing data as `.osu` or `.ini` files.
+- Instant switching between the three most recent tracks in the current session, including manual edits and undo history.
+- A 10-band equalizer with preamp, presets, and bypass.
+- Custom keyboard shortcuts, interface scaling, and ten interface languages.
+
+English is the default language. This repository currently contains the Electron desktop app.
+
+## Getting started
+
+Requirements: Windows and Node.js 24 with npm. An internet connection is needed for the initial dependency installation.
+
+Download or clone the repository, open a terminal in its folder, and run:
+
+```powershell
+npm ci
+npm start
+```
+
+You can also double-click `TempoMark.cmd`. It installs dependencies when needed, builds the app, and launches it.
+
+Electron is pinned to the tested version in `package.json` and `package-lock.json`. Use `npm ci` to install matching dependencies.
+
+### Open a track
+
+Choose an audio file or drag it into the window. Supported import formats include WAV, MP3, FLAC, and OGG.
+
+The button below Settings opens the three most recent tracks. Switching to a cached track skips decoding and BPM analysis. The cache, manual edits, and undo history remain available until you close the app.
+
+## Controls
+
+| Action | Default control |
+| --- | --- |
+| Play / pause | Space |
+| Enable / disable repeat from the current position | R |
+| Undo | Ctrl+Z |
+| Redo | Ctrl+Y or Ctrl+Shift+Z |
+| Change beat subdivision | Shift + mouse wheel |
+| Change music volume | Ctrl + mouse wheel |
+| Change metronome volume | Alt + mouse wheel |
+| Zoom the waveform | Ctrl + mouse wheel over the waveform |
+| Scroll the waveform | Shift + mouse wheel over the waveform |
+
+When repeat mode is enabled, pausing returns playback to the saved position. The cover reacts to bass in the music while the Play/Pause icon stays still.
+
+You can reassign playback, repeat, and wheel controls in Settings. Typing in text fields keeps its normal keyboard behavior.
+
+## Interface languages
+
+English, Russian, Polish, German, French, Turkish, Spanish, Brazilian Portuguese, Italian, and Japanese.
+
+Change the language under **Settings > Interface > Language**. Language, interface size, keyboard shortcuts, equalizer settings, volumes, and metronome preferences are saved locally.
+
+## Accuracy
+
+BPM analysis is an estimate. Complex rhythms, sparse introductions, or subdivisions may be interpreted at half or double tempo. Automatic mode uses a single global multiplier to bring the main BPM into the 75-150 range.
+
+Check beat alignment by listening with the metronome, and adjust BPM or offsets when needed. Matching the main BPM does not guarantee accurate beat offsets. First-beat detection and short tempo transitions still have limitations.
+
+## Development
+
+```powershell
+npm run build
+npm test
+```
+
+Tests cover synthesized audio, timing edits, undo history, exports, session caching, equalizer behavior, and interface logic.
+
+Run the Electron interface checks in a separate test window:
+
+```powershell
+npx electron scripts/check-settings.cjs
+```
+
+Project layout:
+
+- `src/` - audio analysis, playback, timing editing, settings, translations, and Electron integration.
+- `ui/` - HTML, styles, application icon, and metronome sample.
+- `tests/` - automated tests.
+- `scripts/` - development utilities.
+
+### Real-audio validation
+
+```powershell
+npm run test:audio -- path/to/manifest.json path/to/report.json
+```
+
+Each manifest entry contains `name`, `pcm` (a path relative to the manifest to mono float32 little-endian PCM), `sampleRate`, and `timings` as `[BPM, milliseconds]` pairs.
+
+The report compares tempo sections, BPM, and offsets against the reference. A full match requires BPM within 0.1 and offsets within 30 ms. Reference timings are used only for comparison after analysis.
+
+## Assets and attribution
+
+Interface icons are from [Tabler Icons](https://tabler.io/icons), used under the MIT license. Its license notice is included in `ui/licenses/tabler-icons.txt`.
+
+The application icon is stored in `ui/app-icon.png` and `ui/app-icon.ico`. To regenerate the Windows icon after replacing the PNG:
+
+```powershell
+npx electron scripts/build-icon.cjs
+```
+
+User music files, dependencies, generated builds, local Windows shortcuts, and diagnostic files are excluded from the repository through `.gitignore`.

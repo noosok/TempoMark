@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>TempoMark</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="renderer.js"></script>
+</head>
+<body>
+  <button id="open-settings" type="button" title="Settings" aria-label="Settings" aria-controls="settings-panel" aria-expanded="false"><svg aria-hidden="true"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-settings"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" />
+  <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+</svg></button>
+  <button id="open-recent" type="button" disabled title="Recent tracks" aria-label="Recent tracks" popovertarget="recent-tracks"><svg aria-hidden="true"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-history"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M12 8l0 4l2 2" />
+  <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5" />
+</svg></button>
+  <dialog id="settings-panel" aria-labelledby="settings-title">
+    <div class="settings-content">
+      <div class="settings-heading"><h2 id="settings-title" data-i18n="Settings">Settings</h2><button id="close-settings" type="button" aria-label="Close settings"><svg aria-hidden="true"
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></button></div>
+      <h3 data-i18n="Interface">Interface</h3>
+      <label class="settings-row"><span data-i18n="Language">Language</span><select id="settings-language"><option value="en">English</option><option value="ru">Русский</option><option value="pl">Polski</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="tr">Türkçe</option><option value="es">Español</option><option value="pt-BR">Português</option><option value="it">Italiano</option><option value="ja">日本語</option></select></label>
+      <label class="settings-row"><span data-i18n="Interface size">Interface size</span><select id="settings-scale"><option>80</option><option>90</option><option selected>100</option><option>110</option><option>120</option></select><span class="scale-unit">%</span></label>
+      <h3 data-i18n="Keybinds">Keybinds</h3>
+      <div class="settings-row"><span id="label-playback" data-i18n="Pause / resume">Pause / resume</span><button id="key-playback" class="key-binding" type="button" aria-labelledby="label-playback"></button></div>
+      <div class="settings-row"><span id="label-repeatMoment" data-i18n="Repeat moment">Repeat moment</span><button id="key-repeatMoment" class="key-binding" type="button" aria-labelledby="label-repeatMoment"></button></div>
+      <h3 data-i18n="Mouse wheel">Mouse wheel</h3>
+      <p class="settings-hint" data-i18n="Hold a key and turn the mouse wheel">Hold a key and turn the mouse wheel</p>
+      <div class="settings-row"><span id="label-division" data-i18n="Beat divisor">Beat divisor</span><button id="key-division" class="key-binding" type="button" aria-labelledby="label-division"></button></div>
+      <div class="settings-row"><span id="label-musicVolume" data-i18n="Music volume">Music volume</span><button id="key-musicVolume" class="key-binding" type="button" aria-labelledby="label-musicVolume"></button></div>
+      <div class="settings-row"><span id="label-clickVolume" data-i18n="Metronome volume">Metronome volume</span><button id="key-clickVolume" class="key-binding" type="button" aria-labelledby="label-clickVolume"></button></div>
+      <p id="settings-message" role="status"></p>
+      <button id="reset-settings" type="button" data-i18n="Reset settings">Reset settings</button>
+    </div>
+  </dialog>
+  <canvas id="music-visualizer" aria-hidden="true"></canvas>
+  <main>
+    <header>
+      <h1>TempoMark</h1>
+      <p data-i18n="Find the tempo. Follow every change.">Find the tempo. Follow every change.</p>
+    </header>
+    <section id="drop-area" aria-label="Load audio">
+      <strong data-i18n="Drop your audio here">Drop your audio here</strong>
+      <span>WAV, MP3, FLAC, OGG</span>
+      <button id="choose" type="button" data-i18n="Choose file">Choose file</button>
+      <input id="file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg" hidden>
+    </section>
+    <div id="recent-tracks" popover hidden><span data-i18n="Recent tracks">Recent tracks</span><div id="recent-track-buttons"></div></div>
+    <div class="export-actions">
+      <button id="export-osu" type="button" disabled data-i18n="Export .osu">Export .osu</button>
+      <button id="export-ini" type="button" disabled data-i18n="Export .ini">Export .ini</button>
+    </div>
+<div id="loading" hidden><span class="spinner"></span><span id="loading-text" data-i18n="Analyzing tempo…">Analyzing tempo…</span></div>
+    <p id="status" role="status"></p>
+    <section id="player" aria-label="Song player">
+      <details id="track-extra">
+        <summary aria-label="Additional track panel" title="Show / hide additional panel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></summary>
+        <div class="track-extra-panel" role="region" aria-label="Additional track controls">
+          <div class="track-tool tap-tool"><button id="tap-bpm" type="button" title="Tap in time with the music">Tap BPM</button><output id="tap-result" aria-live="polite">— BPM</output></div>
+
+          <div class="track-tool">
+          <output id="restart-position" aria-live="polite"></output>
+          <label class="restart-label" for="restart-moment" data-i18n="Repeat moment">Repeat moment</label>
+          <button id="restart-moment" type="button" disabled aria-label="Repeat from current position" aria-pressed="false" title="Remember current position. Space: play from here.">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.3 5.7"/></svg>
+          </button>
+          </div>
+          <div class="track-tool"><label for="open-audio-settings" data-i18n="Sound settings">Sound settings</label><button id="open-audio-settings" class="track-icon-button" type="button" title="Sound settings" aria-label="Sound settings" aria-controls="audio-panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 6h8m4 0h4M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 12h2m4 0h10M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 18h11m4 0h1"/></svg></button></div>
+        </div>
+      </details>
+      <div id="empty-player"><div class="cover-placeholder"></div><button id="import-song" type="button" data-i18n="Import song">Import song</button></div>
+      <div id="loaded-player" hidden>
+        <button id="play" class="cover-button" type="button" aria-label="Play"><span class="cover-visual" aria-hidden="true"><img id="song-cover" hidden alt=""></span><span id="play-icon">▶</span></button>
+        <div class="file-details"><strong id="song-title"></strong><button id="song-path" type="button" title="Show in folder"></button><span id="song-size"></span></div>
+        <span id="clock">0:00.000</span>
+        <div class="wave-area"><span id="wave-zoom" aria-label="Waveform zoom">×1.0</span><canvas id="wave" aria-label="Waveform and tempo changes"></canvas><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Song position"><div class="wave-division"><div class="compact-division"><label title="Enable metronome"><input id="metronome" type="checkbox"> <span data-i18n="Metronome">Metronome</span></label><span id="pulse" hidden>●</span><output id="division-label">1/1</output></div>
+          <input id="division" type="range" min="1" max="32" value="1" aria-label="Beat subdivision"></div></div>
+        <div class="tempo-stack"><button id="previous-bpm" type="button" title="Previous tempo section">—</button><button id="current-bpm" type="button" title="Current section start">— BPM</button><button id="next-bpm" type="button" title="Next tempo section">—</button></div>
+        <div id="player-options" hidden>
+          <label class="compact-volume"><span data-i18n="Volume">Volume</span><input id="music-volume" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Music volume"></label>
+          <label class="compact-volume"><span data-i18n="Metronome">Metronome</span><input id="click-volume" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Metronome volume"></label>
+          <label class="compact-speed"><span><span data-i18n="Speed">Speed</span> <output id="speed-label">1.00×</output></span><input id="playback-speed" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Playback speed"></label>
+          
+        </div>
+      </div>
+    </section>
+    <section id="result" aria-label="Analysis results" hidden>
+      <div class="summary">
+        <div class="main-tempo"><strong id="main-bpm"></strong><span class="unit"> BPM</span></div>
+      </div>
+      <div class="table-heading"><div class="section-heading"><span id="tempo-sections-title" data-i18n="Tempo sections">Tempo sections</span><span id="section-count" role="status"></span></div><button id="add-timing" type="button" aria-label="Add tempo timing" title="Add timing">+</button></div>
+      <table aria-labelledby="tempo-sections-title">
+        <thead><tr><th scope="col" data-i18n="Start">Start</th><th scope="col" data-i18n="End">End</th><th scope="col">BPM</th><th scope="col" data-i18n="ms">ms</th><th scope="col" class="timing-actions" data-i18n="Actions">Actions</th></tr></thead>
+        <tbody id="segments"></tbody>
+      </table>
+    </section>
+  </main>
+  <dialog id="audio-panel" aria-labelledby="audio-title"><div class="audio-content">
+    <div class="settings-heading"><h2 id="audio-title" data-i18n="Equalizer">Equalizer</h2><button id="close-audio-settings" type="button" title="Close" aria-label="Close"><svg aria-hidden="true"
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  class="icon icon-tabler icons-tabler-outline icon-tabler-x"
+>
+  <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+  <path d="M18 6l-12 12" />
+  <path d="M6 6l12 12" />
+</svg></button></div>
+    <div class="eq-toolbar"><label class="eq-enabled"><input id="eq-enabled" type="checkbox" checked><span data-i18n="Enabled">Enabled</span></label><div class="eq-preset-row"><span id="eq-preset-label" data-i18n="Preset">Preset</span><select id="eq-preset" aria-labelledby="eq-preset-label"><option value="Flat" data-i18n="Flat">Flat</option><option value="Bass boost" data-i18n="Bass boost">Bass boost</option><option value="Treble boost" data-i18n="Treble boost">Treble boost</option><option value="Rock">Rock</option><option value="Pop">Pop</option><option value="Electronic" data-i18n="Electronic">Electronic</option><option value="R&B">R&amp;B</option><option value="Custom" data-i18n="Custom">Custom</option></select></div></div>
+    <div class="eq-plot"><div class="eq-scale" aria-hidden="true"><span>+12 dB</span><span>0 dB</span><span>−12 dB</span></div><div id="eq-controls"></div></div>
+    <button id="reset-eq" type="button" data-i18n="Reset sound">Reset sound</button>
+  </div></dialog>
+  <dialog id="timing-dialog"><form id="timing-form">
+    <h2 data-i18n="Add timing">Add timing</h2>
+    <label><span data-i18n="Position (ms)">Position (ms)</span><input id="new-timing-ms" type="number" min="0" step="1" required></label>
+    <label>BPM<input id="new-timing-bpm" type="number" min="0.01" step="0.01" required></label>
+    <div class="dialog-actions"><button id="cancel-timing" type="button" data-i18n="Cancel">Cancel</button><button type="submit" data-i18n="Add">Add</button></div>
+  </form></dialog>
+</body>
+</html>
+
+
