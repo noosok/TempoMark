@@ -2,6 +2,16 @@ export const languages = ['en', 'ru', 'pl', 'de', 'fr', 'tr', 'es', 'pt-BR', 'it
 export type Language = typeof languages[number];
 // Polish, German, French, Turkish; English strings remain the translation keys.
 export const translations: Record<string, readonly [string, string, string, string]> = {
+  'Beat': ['Puls', 'Schlag', 'Temps', 'Vuruş'],
+  'Offsets': ['Przesunięcia', 'Versatz', 'Décalages', 'Ofsetler'],
+  'Drag offsets': ['Przeciąganie znaczników', 'Marker verschieben', 'Déplacer les repères', 'İşaretçileri sürükle'],
+  'Beat grid': ['Siatka rytmu', 'Taktraster', 'Grille rythmique', 'Ritim ızgarası'],
+  'No reliable corrections': ['Brak pewnych poprawek', 'Keine sicheren Korrekturen', 'Aucune correction fiable', 'Güvenilir düzeltme yok'],
+  'Nearest attack only': ['Tylko najbliższy atak', 'Nur nächster Anschlag', 'Attaque la plus proche uniquement', 'Yalnızca en yakın vuruş'],
+  "Auto offset": ["Auto offset","Auto-Versatz","Calage auto","Otomatik kaydır"],
+  "Offsets updated": ["Zaktualizowano przesunięcia","Versatz aktualisiert","Décalages mis à jour","Kaymalar güncellendi"],
+  "Matched beats": ["Dopasowane uderzenia","Passende Schläge","Temps alignés","Eşleşen vuruşlar"],
+  "Insufficient evidence": ["Za mało danych","Zu wenig Daten","Données insuffisantes","Yetersiz veri"],
   'Recent tracks': ['Ostatnie utwory', 'Letzte Titel', 'Morceaux récents', 'Son şarkılar'],
   'Equalizer': ['Korektor', 'Equalizer', 'Égaliseur', 'Ekolayzır'],
   'Enabled': ['Wł.', 'Ein', 'Activé', 'Açık'],
@@ -113,6 +123,16 @@ export const translations: Record<string, readonly [string, string, string, stri
 
 // Spanish, Brazilian Portuguese, Italian, Japanese.
 export const extraTranslations: Record<string, readonly [string, string, string, string]> = {
+  'Beat': ['Pulso', 'Pulso', 'Battito', '拍'],
+  'Offsets': ['Desfases', 'Deslocamentos', 'Offset', 'オフセット'],
+  'Drag offsets': ['Arrastrar marcadores', 'Arrastar marcadores', 'Trascina marcatori', 'オフセットをドラッグ'],
+  'Beat grid': ['Cuadrícula', 'Grade rítmica', 'Griglia', '拍グリッド'],
+  'No reliable corrections': ['Sin correcciones fiables', 'Sem correções confiáveis', 'Nessuna correzione affidabile', '確実に補正できる箇所はありません'],
+  'Nearest attack only': ['Solo el ataque más cercano', 'Apenas o ataque mais próximo', 'Solo attacco più vicino', '最寄りのアタックのみ'],
+  "Auto offset": ["Ajuste automático","Ajuste automático","Allinea","自動調整"],
+  "Offsets updated": ["Ajustes aplicados","Ajustes aplicados","Offset aggiornati","調整済み"],
+  "Matched beats": ["Pulsos alineados","Batidas alinhadas","Battiti allineati","一致した拍"],
+  "Insufficient evidence": ["Sin datos suficientes","Dados insuficientes","Dati insufficienti","データ不足"],
   'Recent tracks': ['Canciones recientes', 'Músicas recentes', 'Brani recenti', '最近の曲'],
   'Equalizer': ['Ecualizador', 'Equalizador', 'Equalizzatore', 'イコライザー'],
   'Enabled': ['Activado', 'Ativado', 'Attivo', '有効'],

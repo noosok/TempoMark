@@ -17,6 +17,7 @@ export function setTimingBpm(analysis: Analysis, index: number, bpm: number): bo
   bpm = Math.round(bpm * 100) / 100;
   if (!analysis.segments[index] || !Number.isFinite(bpm) || bpm <= 0) return false;
   if (analysis.segments[index].bpm === bpm) return true;
+  delete analysis.segments[index].previewDelayMs;
   analysis.segments[index].bpm = bpm;
   refreshMainBpm(analysis);
   return true;
@@ -35,6 +36,7 @@ export function moveTiming(analysis: Analysis, index: number, seconds: number): 
   seconds = Math.round(seconds * 1000) / 1000;
   const [minimum, maximum] = timingMoveBounds(analysis, index);
   if (seconds < minimum || seconds > maximum) return false;
+  delete segment.previewDelayMs;
   segment.start = seconds;
   segment.beatOffset = seconds;
   if (index > 0) analysis.segments[index - 1].end = seconds;

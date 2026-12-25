@@ -75,6 +75,50 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
       get('file').files = transfer.files; get('file').dispatchEvent(new Event('change'));
       for (let i = 0; i < 150 && get('loaded-player').hidden; i++) await new Promise(resolve => setTimeout(resolve, 40));
       if (get('loaded-player').hidden) throw Error('Packaged audio/worker failed: ' + get('status').textContent);
+      const sliders = ['music-volume', 'click-volume', 'division', 'playback-speed'].map(id => get(id).getBoundingClientRect());
+      const [music, click, division, speed] = sliders;
+      if (innerWidth > 390 && (music.x !== speed.x || click.x !== division.x || music.y !== click.y ||
+          speed.y !== division.y || music.x <= click.right || speed.y <= music.bottom || music.height < 20))
+        throw Error('Expected two aligned pairs of sliders');
+      if (!get('click-volume').parentElement.contains(get('metronome'))) throw Error('Metronome switch is separated');
+      if (innerWidth > 755 && get('player').offsetHeight !== 161) throw Error('Unexpected player height');
+      const size = () => [get('loaded-player').offsetWidth, get('loaded-player').offsetHeight, get('wave').offsetWidth].join('/');
+      const originalSize = size();
+      const large = get('wave');
+      if (get('wave-detail').hidden || get('player').querySelectorAll('canvas#wave,canvas#wave-large').length !== 1 || large.clientWidth < get('loaded-player').clientWidth * 0.95) throw Error('Expected one full-width waveform');
+      const tools = get('track-extra');
+      if (tools.open || get('wave-resize') || large.clientHeight !== 67) throw Error('Expected fixed height and closed toolbar');
+      const top = large.getBoundingClientRect().top;
+      tools.querySelector('summary').click();
+      if (!tools.open || large.getBoundingClientRect().top !== top || size() !== originalSize) throw Error('Toolbar moved waveform');
+      for (const id of ['tap-bpm','restart-moment','toggle-drag','toggle-grid','open-audio-settings']) {
+        const button = get(id);
+        if (!tools.contains(button) || !button.offsetWidth || button.disabled) throw Error('Missing tool ' + id);
+        button.click();
+        if (id === 'open-audio-settings') {
+          if (!get('audio-panel').open) throw Error('Audio settings did not open');
+          get('audio-panel').close();
+        } else if (id !== 'tap-bpm') {
+          if (button.getAttribute('aria-pressed') !== 'true') throw Error('Cannot enable ' + id);
+          button.click();
+        }
+      }
+      const range = get('seek');
+      range.dispatchEvent(new WheelEvent('wheel', {ctrlKey:true, deltaY:-100, bubbles:true, cancelable:true}));
+      if (Number(range.max) >= 12 || get('wave-zoom').textContent === '×1.0') throw Error('Wave zoom mismatch');
+      range.dispatchEvent(new WheelEvent('wheel', {ctrlKey:true, deltaY:100, bubbles:true, cancelable:true}));
+      range.value = '1';
+      range.dispatchEvent(new Event('input'));
+      if (get('clock').textContent !== '0:01.000') throw Error('Wave seek mismatch');
+      range.value = '0';
+      range.dispatchEvent(new Event('input'));
+      const offset = () => get('segments').rows[0].cells[3].querySelector('input');
+      if (!document.querySelector('.grid-error.good')) throw Error('Missing beat check');
+      offset().value = '40';
+      offset().dispatchEvent(new Event('change'));
+      if (get('auto-offset').disabled) throw Error('Offset correction unavailable');
+      get('auto-offset').click();
+      if (Math.abs(offset().valueAsNumber) > 2) throw Error('Correction missed the click track');
       get('music-volume').value = '0'; get('music-volume').dispatchEvent(new Event('input'));
       get('play').click(); await new Promise(resolve => setTimeout(resolve, 180));
       if (get('clock').textContent === '0:00.000') throw Error('Playback clock did not advance');
@@ -83,12 +127,17 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
       return { ready: true, audioLoaded: true, playbackClock: get('clock').textContent, eqControls: 11 };
     })()` });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-    const exported = join(profile, 'package-check [TempoMark].rhm');
+    if (process.env.TEMPOMARK_PREVIEW) {
+      const screenshot = await send('Page.captureScreenshot', { format: 'png' });
+      require('node:fs').writeFileSync(process.env.TEMPOMARK_PREVIEW, Buffer.from(screenshot.data, 'base64'));
+    }
+    const exported = join(profile, 'package-check.rhm');
     for (let i = 0; i < 100 && !existsSync(exported); i++) await delay(50);
     if (!existsSync(exported)) throw Error('RHM download missing from packaged app');
     const { unzipSync, strFromU8 } = require('fflate');
     const archive = unzipSync(readFileSync(exported));
     const map = JSON.parse(strFromU8(archive.map));
+    if (map.Mappers.length || map.CustomDifficultyName || map.SongName !== 'package-check') throw Error('Unexpected map attribution');
     if (map.TimingPoints[0]?.Bpm !== 120 || map.Notes.length !== 0 || map.Difficulty !== 1 || 'HitSounds' in map || 'HitSoundIndices' in map) throw Error('Packaged RHM export invalid');
     console.log(JSON.stringify({ ...result.result.value, rhmExport: true }));
     await send('Runtime.evaluate', { expression: 'window.close()' }).catch(() => {});

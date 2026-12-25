@@ -1,11 +1,13 @@
+import { TapTempo } from './tap-tempo.js';
 import { timingOffset, timingMoveBounds, moveTiming, setTimingBpm } from './timing.js';
 import { SongPlayer } from './player.js';
 import { createOsu, createIni } from './osu.js';
 import { createRhm } from './rhm.js';
 import { TimingHistory } from './history.js';
-import { TapTempo } from './tap-tempo.js';
 import { SessionCache } from './session-cache.js';
-import { initSettings, matchesKey, preferences, t } from './settings.js';
+import type { Attack } from './pulse-check.js';
+import { inspectGrid, correctOffsets } from './grid-check.js';
+import { initSettings, matchesKey, preferences, t, keyLabel } from './settings.js';
 import type { Analysis } from './analyzer.js';
 
 function element<T extends HTMLElement>(id: string): T {
@@ -19,8 +21,7 @@ let exportingRhm = false;
 let exportResult: Analysis | undefined;
 let audioFilename = '';
 let history = new TimingHistory();
-const tapTempo = new TapTempo();
-type CachedTrack = { filename: string; file: File; audio: AudioBuffer; result: Analysis; history: TimingHistory;
+type CachedTrack = { events?: Attack[]; signal?: Float32Array; filename: string; file: File; audio: AudioBuffer; result: Analysis; history: TimingHistory;
   metadata: { path?: string; cover?: string; size: number } };
 const sessionTracks = new SessionCache<CachedTrack>();
 let activeTrack: CachedTrack | undefined;
@@ -55,6 +56,7 @@ function activateTrack(track: CachedTrack): void {
   renderRecentTracks();
 }
 
+const tapTempo = new TapTempo();
 element('tap-bpm').addEventListener('click', () => {
   const bpm = tapTempo.tap(performance.now());
   element('tap-result').textContent = bpm === undefined ? '— BPM' : bpm.toFixed(2) + ' BPM';
@@ -73,11 +75,11 @@ function updateExportButtons(): void {
 
 function downloadTimings(format: 'osu' | 'ini'): void {
   if (!exportResult?.segments.length) return;
-  const text = format === 'osu' ? createOsu(exportResult, audioFilename) : createIni(exportResult);
+  const text = format === 'osu' ? createOsu(exportResult, audioFilename) : createIni(exportResult, audioFilename);
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = audioFilename.replace(/\.[^.]+$/, '') + ' [TempoMark].' + format;
+  link.download = audioFilename.replace(/\.[^.]+$/, '') + '.' + format;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -97,7 +99,7 @@ async function downloadRhm(): Promise<void> {
     const url = URL.createObjectURL(new Blob([new Uint8Array(archive)], { type: 'application/zip' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = track.filename.replace(/\.[^.]+$/, '') + ' [TempoMark].rhm';
+    link.download = track.filename.replace(/\.[^.]+$/, '') + '.rhm';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (error) {
@@ -211,6 +213,7 @@ async function processFile(file: File): Promise<void> {
   const cached = sessionTracks.get(key);
   if (cached) { activateTrack(cached); return; }
   activeTrack = undefined;
+  resetSongTools();
   player.clear();
   element('loading').hidden = false;
   exportOsu.disabled = true;
@@ -218,7 +221,6 @@ async function processFile(file: File): Promise<void> {
   exportRhm.disabled = true;
   exportResult = undefined;
   history = new TimingHistory();
-  resetSongTools();
 
   choose.disabled = true;
   renderRecentTracks();
@@ -238,14 +240,14 @@ async function processFile(file: File): Promise<void> {
     }
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     const analyzer = worker;
-    const result = await new Promise<Analysis>((resolve, reject) => {
-      analyzer.onmessage = ({ data }) => data.result ? resolve(data.result) : reject(new Error(data.error));
+    const { result, events, signal } = await new Promise<{ result: Analysis; events: Attack[]; signal: Float32Array }>((resolve, reject) => {
+      analyzer.onmessage = ({ data }) => data.result ? resolve(data) : reject(new Error(data.error));
       analyzer.onerror = event => reject(new Error(event.message || 'Could not start analysis'));
       analyzer.postMessage({ samples, sampleRate: audio.sampleRate, fastGrid: 'auto' }, [samples.buffer]);
     });
     const bridge = (window as unknown as { songMetadata?: { read(file: File): Promise<{ path?: string; cover?: string }> } }).songMetadata;
     const metadata = await bridge?.read(file).catch(() => undefined);
-    const track: CachedTrack = { filename: file.name, file, audio, result, history, metadata: { ...metadata, size: file.size } };
+    const track: CachedTrack = { filename: file.name, file, audio, result, events, signal, history, metadata: { ...metadata, size: file.size } };
     sessionTracks.set(key, track);
     activateTrack(track);
   } catch (error) {
@@ -280,11 +282,28 @@ function render(filename: string, result: Analysis): void {
   const changes = result.segments.filter((segment, index, all) => index > 0
     && Math.abs(segment.bpm - all[index - 1].bpm) > 0.000001).length;
   element('section-count').textContent = `${result.segments.length} ${t('sections')} · ${changes} ${t('BPM changes')}`;
+  const checks = inspectGrid(result, activeTrack?.events ?? [], activeTrack?.signal);
+  const colors = checks.map(c => c.error === undefined ? '#9299a8' :
+    c.error <= 8 ? '#67dbb1' : c.error <= 20 ? '#f4c368' : '#ff858b');
+  player.gridColors = colors;
+  const auto = element<HTMLButtonElement>('auto-offset');
+  const count = checks.filter(c => c.shift !== undefined).length;
+  auto.disabled = count === 0;
+  auto.title = count ? t('Auto offset') + ' · ' + count : t('No reliable corrections');
+  auto.textContent = t('Auto offset') + (count ? ' · ' + count : '');
+  const apply = (index?: number) => {
+    if (result !== exportResult || !correctOffsets(result, checks, index)) return;
+    player.refresh(result);
+    render(filename, result);
+    element('offset-feedback').textContent = t('Offsets updated') + ' · ' + t('Undo') + ' ' + keyLabel('undo');
+  };
+  element('offset-feedback').textContent = '';
+  auto.onclick = () => apply();
   rows.replaceChildren();
   if (!result.segments.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 5;
+    cell.colSpan = 6;
     cell.className = 'empty-sections';
     cell.textContent = t('No tempo sections. Use + to add one.');
     row.append(cell);
@@ -375,6 +394,26 @@ function render(filename: string, result: Analysis): void {
     actions.className = 'timing-actions';
     actions.append(jump, remove);
     row.append(actions);
+    const check = checks[index];
+    const cell = document.createElement('td');
+    const badge = document.createElement('button');
+    badge.type = 'button';
+    badge.className = 'grid-error ' + (check.error === undefined ? 'unknown' :
+      check.error <= 8 ? 'good' : check.error <= 20 ? 'fair' : 'poor');
+    badge.disabled = check.shift === undefined;
+    badge.textContent = check.error === undefined ? '—' : (check.local ? '≈' : '') + check.error + ' ' + t('ms');
+    const detail = check.error === undefined ? t('Insufficient evidence') :
+      check.local ? t('Nearest attack only') : t('Matched beats') + ' ' + check.matches + '/' + check.beats;
+    badge.title = detail;
+    if (check.shift !== undefined) {
+      badge.textContent += ' ↗';
+      badge.title += ' · ' + t('Auto offset') + ' ' + (check.shift > 0 ? '+' : '') + check.shift + ' ' + t('ms');
+      badge.addEventListener('click', () => apply(index));
+    }
+    cell.title = badge.title;
+    badge.setAttribute('aria-label', badge.title + ' · ' + badge.textContent);
+    cell.append(badge);
+    row.append(cell);
     rows.append(row);
   }
   resultPanel.hidden = false;

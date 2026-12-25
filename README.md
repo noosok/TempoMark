@@ -1,22 +1,37 @@
 # TempoMark
 
-A BPM analyzer and audio timing editor for the web, Windows, and Linux. Find tempo changes, adjust beat timings, and practice with a metronome. Audio is processed locally on your device.
+Detect tempo changes, line up beats, and export timing maps for rhythm games. TempoMark works in your browser and on Windows and Linux. It processes audio on your device.
 
-[Open the web app](https://noosok.github.io/TempoMark/) · [Download for Windows or Linux](https://github.com/noosok/TempoMark/releases/latest)
+[Open the web app](https://noosok.github.io/TempoMark/) · [Download for Windows or Linux](https://github.com/noosok/TempoMark/releases/latest) · [What's new in v0.2.0](CHANGELOG.md)
 
-## Features
+## Check a track in three steps
 
-- Automatic BPM analysis and tempo change detection.
-- A zoomable waveform with draggable timing markers.
-- Manual BPM and millisecond offset editing, with undo and redo.
-- A metronome with adjustable beat subdivisions and independent volume controls.
-- Repeat playback from a saved position and Tap BPM.
-- Export timing data as `.osu`, `.ini`, or Rhythia `.rhm` files.
-- Instant switching between the three most recent tracks in the current session, including manual edits and undo history.
-- A 10-band equalizer with preamp, presets, and bypass.
-- Custom keyboard shortcuts, interface scaling, and ten interface languages.
+1. **Load a track.** Drop a WAV, MP3, FLAC, or OGG file into the app. TempoMark estimates the main BPM and lists the tempo sections.
+2. **Check the beat.** Turn on the metronome. Open the arrow above the player and enable **Beat grid**. Zoom in with Ctrl + mouse wheel to compare the grid with the waveform.
+3. **Adjust and export.** Use **Auto offset** for sections with consistent timing errors. For manual edits, unlock **Offsets** and drag a red marker or type a value in the table. Export the result as `.osu`, `.ini`, or `.rhm`.
 
-English is the default language.
+## Reading the timing table
+
+The colored indicators show the estimated distance between detected hits and the beat grid.
+
+| Indicator | Timing error |
+| --- | --- |
+| Green | 0–8 ms |
+| Yellow | 9–20 ms |
+| Red | Over 20 ms |
+| Dash | Too little evidence for a reliable estimate |
+
+The **≈** symbol marks an estimate based on one nearby hit. Click a value marked **↗** to apply its suggested correction.
+
+A red indicator calls for a closer listen. TempoMark only offers a correction when several beats support a consistent shift. You can apply an individual suggestion or correct all eligible sections. Press Ctrl+Z to undo.
+
+## More tools
+
+- Tap along to estimate the BPM or repeat playback from a saved position.
+- Adjust the metronome subdivision, click volume, music volume, and playback speed independently.
+- Switch between the three most recent tracks without losing edits or undo history during the session.
+- Shape playback with a 10-band equalizer, preamp, and presets.
+- Customize keyboard shortcuts, interface size, and language. English is the default.
 
 ## Download
 
@@ -24,34 +39,34 @@ Get the ready-to-run builds from [GitHub Releases](https://github.com/noosok/Tem
 
 | System | Archive |
 | --- | --- |
-| Windows x64 | `TempoMark-0.1.1-windows-x64.zip` |
-| Linux x64 | `TempoMark-0.1.1-linux-x64.tar.gz` |
+| Windows x64 | `TempoMark-0.2.0-windows-x64.zip` |
+| Linux x64 | `TempoMark-0.2.0-linux-x64.tar.gz` |
 
-No Node.js or npm installation is required. Extract the entire archive and keep its files together.
+The desktop builds include their own runtime. Extract the entire archive and keep its files together.
 
 ### Download for Windows
 
-Extract the Windows ZIP and open `TempoMark.exe`.
+Extract the Windows ZIP and open `TempoMark.exe`. This build is unsigned.
 
 ### Download for Linux
 
 Extract the Linux archive, then run `tempomark` from the extracted folder:
 
 ```bash
-tar -xzf TempoMark-0.1.1-linux-x64.tar.gz
-cd TempoMark-0.1.1-linux-x64
+tar -xzf TempoMark-0.2.0-linux-x64.tar.gz
+cd TempoMark-0.2.0-linux-x64
 ./tempomark
 ```
 
-Requires a Linux desktop with the system libraries used by Electron. The Linux build was cross-built on Windows; playback on Linux has not yet been tested.
+Requires a Linux desktop with the system libraries used by Electron. This build was packaged on Windows. Playback on Linux has not been tested.
 
 ## Web app and offline use
 
 The browser version uses the same audio analysis, timing editor, metronome, equalizer, and settings as the desktop app. It runs on computers and phones in modern browsers. Supported audio formats depend on the browser.
 
-Open the site once with an internet connection and wait for **Ready for offline use**. The app files are then cached so the same URL can open without internet. Select music from your device; tracks are never uploaded or included in the offline cache. Recent tracks remain available only within the current session.
+Open the site once with an internet connection and wait for **Ready for offline use**. The app files are then cached so the same URL can open without internet. Select music from your device. Tracks are never uploaded or included in the offline cache. Recent tracks remain available only within the current session.
 
-Use **Install app** when offered, or your browser's **Install app / Add to Home Screen** option. Installation availability depends on the browser. Keep the site's stored data to retain offline access and settings. The website needs HTTPS or localhost; opening `index.html` directly is not supported.
+Use **Install app** when offered, or your browser's **Install app / Add to Home Screen** option. Installation availability depends on the browser. Keep the site's stored data to retain offline access and settings. The website needs HTTPS or localhost. Opening `index.html` directly is not supported.
 
 ### Publish with GitHub Pages
 
@@ -81,13 +96,9 @@ On Windows, you can also double-click `TempoMark.cmd`. It installs dependencies 
 
 Electron is pinned to the tested version in `package.json` and `package-lock.json`. Use `npm ci` to install matching dependencies.
 
-### Open a track
-
-Choose an audio file or drag it into the window. Supported import formats include WAV, MP3, FLAC, and OGG.
-
-The button below Settings opens the three most recent tracks. Switching to a cached track skips decoding and BPM analysis. The cache, manual edits, and undo history remain available until you close the app.
-
 ## Controls
+
+Use the button below Settings to reopen one of the three most recent tracks in the current session.
 
 | Action | Default control |
 | --- | --- |
@@ -113,11 +124,11 @@ Change the language under **Settings > Interface > Language**. Language, interfa
 
 ## Rhythia export
 
-The `.rhm` export creates a timing template containing the original audio, embedded cover art when available, and all current BPM changes and offsets. It contains no notes; add them in the Rhythia editor. Timing-template imports with and without cover art and with multiple BPM points have been checked in the Windows version of Rhythia.
+The `.rhm` export creates a timing template containing the original audio, embedded cover art when available, and all current BPM changes and offsets. It contains no notes. Add them in the Rhythia editor. Timing-template imports with and without cover art and with multiple BPM points have been checked in the Windows version of Rhythia.
 
 ## Accuracy
 
-BPM analysis is an estimate. Complex rhythms, sparse introductions, or subdivisions may be interpreted at half or double tempo. Automatic mode uses a single global multiplier to bring the main BPM into the 75-150 range.
+BPM analysis is an estimate. Complex rhythms, sparse introductions, or subdivisions may be interpreted at half or double tempo. Automatic mode uses a single global multiplier to bring the main BPM into the 75–150 range.
 
 Check beat alignment by listening with the metronome, and adjust BPM or offsets when needed. Matching the main BPM does not guarantee accurate beat offsets. First-beat detection and short tempo transitions still have limitations.
 
@@ -173,3 +184,7 @@ npx electron scripts/build-icon.cjs
 ```
 
 User music files, dependencies, generated builds, local Windows shortcuts, and diagnostic files are excluded from the repository through `.gitignore`.
+
+## License
+
+TempoMark is available under the [MIT License](LICENSE).

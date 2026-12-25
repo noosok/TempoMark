@@ -30,6 +30,16 @@ try {
 } catch { /* Keep defaults when storage is unavailable or invalid. */ }
 
 const ru: Record<string, string> = {
+  'Beat': 'Доля',
+  'Offsets': 'Оффсеты',
+  'Drag offsets': 'Перетаскивание оффсетов мышью',
+  'Beat grid': 'Сетка',
+  'No reliable corrections': 'Нет подтверждённых сдвигов для коррекции',
+  'Nearest attack only': 'Только ближайшая атака',
+  "Auto offset": "Автокоррекция",
+  "Offsets updated": "Оффсеты обновлены",
+  "Matched beats": "Совпавшие доли",
+  "Insufficient evidence": "Недостаточно данных",
   'Settings': 'Настройки', 'Close settings': 'Закрыть настройки',
   'Interface': 'Интерфейс', 'Language': 'Язык', 'Interface size': 'Размер интерфейса',
   'Keybinds': 'Горячие клавиши', 'Play / pause / repeat moment': 'Пуск / пауза / повтор момента',

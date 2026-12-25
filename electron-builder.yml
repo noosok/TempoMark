@@ -10,6 +10,7 @@ files:
   - package.json
   - LICENSE
   - README.md
+  - CHANGELOG.md
 asar: true
 win:
   artifactName: TempoMark-${version}-windows-${arch}.${ext}

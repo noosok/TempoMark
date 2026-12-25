@@ -1,3 +1,4 @@
+import { TapTempo } from '../dist/tap-tempo.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -6,9 +7,9 @@ import { timingOffset, timingMoveBounds, moveTiming, setTimingBpm } from '../dis
 import { createOsu } from '../dist/osu.js';
 import { SongPlayer } from '../dist/player.js';
 import { TimingHistory } from '../dist/history.js';
-import { TapTempo } from '../dist/tap-tempo.js';
 import { SessionCache } from '../dist/session-cache.js';
-import { matchesKey, preferences, t } from '../dist/settings.js';
+import { inspectGrid, correctOffsets } from '../dist/grid-check.js';
+import { matchesKey, preferences, t, keyLabel } from '../dist/settings.js';
 
 class Element {
   children = [];
@@ -52,7 +53,7 @@ function renderer() {
       querySelector: () => [...nodes.values()].find(element => element.open) ?? null },
     window: { addEventListener(type, handler) { windowEvents[type] = handler; } },
     HTMLElement: Element, TimingHistory, SongPlayer: Player, timingOffset, timingMoveBounds, moveTiming, setTimingBpm,
-    initSettings() {}, matchesKey, preferences, t, TapTempo, SessionCache, performance: { now: () => now },
+    initSettings() {}, inspectGrid, correctOffsets, keyLabel, matchesKey, preferences, t, TapTempo, SessionCache, performance: { now: () => now },
     Intl, setTimeout, createOsu() {}, createIni() {},
   });
   const source = readFileSync(new URL('../dist/renderer.js', import.meta.url), 'utf8')
@@ -88,7 +89,7 @@ test('cached tracks load without file reads or analysis and retain separate edit
   assert.equal(ui.get('recent-track-buttons').children.length, 2);
 });
 
-test('Tap BPM displays hundredths and clears when another song loads', () => {
+test('Tap BPM displays hundredths and resets on track change', () => {
   const ui = renderer();
   ui.get('tap-bpm').events.click();
   ui.tick(500); ui.get('tap-bpm').events.click();
@@ -238,7 +239,7 @@ function dragPlayer() {
     getBoundingClientRect: () => ({ left: 0, width: 1000 }),
     setPointerCapture(id) { capture = id; }, hasPointerCapture: id => capture === id,
     releasePointerCapture() { capture = undefined; } };
-  const state = { seek, buffer: { duration: 10 }, zoom: 1, viewStart: 0, followPlayback: true,
+  const state = { seek, dragEnabled: true, buffer: { duration: 10 }, zoom: 1, viewStart: 0, followPlayback: true,
     analysis: { duration: 10, mainBpm: 120, segments: [
       { start: 0, end: 4, bpm: 120, beatOffset: 0.7 }, { start: 4, end: 10, bpm: 150 },
     ] }, current: () => 0, draw() {}, update() {}, resetClicks() {},
@@ -247,6 +248,18 @@ function dragPlayer() {
   const pointer = clientX => ({ clientX, pointerId: 1, button: 0, preventDefault() {}, stopImmediatePropagation() {} });
   return { state, handlers, pointer };
 }
+
+test('locked markers allow seeking without changing the offset', () => {
+  const { state, handlers, pointer } = dragPlayer();
+  state.dragEnabled = false;
+  handlers.pointerdown(pointer(70));
+  handlers.pointermove(pointer(150));
+  handlers.pointerup(pointer(150));
+  assert.equal(state.draggingTiming, undefined);
+  assert.equal(state.analysis.segments[0].beatOffset, 0.7);
+  assert.equal(state.changes, undefined);
+  assert.equal(state.seek.style.cursor, 'pointer');
+});
 
 test('dragging a marker previews then commits a bounded millisecond timing', () => {
   const { state, handlers, pointer } = dragPlayer();
@@ -275,7 +288,7 @@ test('waveform includes the first timing and draws it above the playhead', () =>
   const strokes = [];
   let path = [];
   const ctx = {
-    setTransform() {}, clearRect() {}, createLinearGradient() { return { addColorStop() {} }; },
+    setTransform() {}, clearRect() {}, fillRect() {}, fillText() {}, createLinearGradient() { return { addColorStop() {} }; },
     beginPath() { path = []; }, moveTo(x, y) { path.push([x, y]); }, lineTo(x, y) { path.push([x, y]); },
     stroke() { strokes.push({ color: this.strokeStyle, path }); }, closePath() {}, fill() {}, roundRect() {},
   };
@@ -286,12 +299,26 @@ test('waveform includes the first timing and draws it above the playhead', () =>
   globalThis.document = { getElementById(id) { if (!nodes.has(id)) nodes.set(id, {}); return nodes.get(id); } };
   globalThis.window = { devicePixelRatio: 1 };
   try {
-    const state = { buffer: { duration: 10 }, zoom: 1, viewStart: 0, waveform: [], analysis: {
+    const state = { format: SongPlayer.prototype.format, buffer: { duration: 10 }, zoom: 1, viewStart: 0, waveform: [], analysis: {
       segments: [{ start: 0, end: 3, bpm: 120, beatOffset: 0.007 }, { start: 3, end: 10, bpm: 150 }],
     } };
     SongPlayer.prototype.draw.call(state, 0);
+    assert.ok(!strokes.some(s => s.color === '#afb5c2'));
+    assert.equal(strokes.filter(s => s.color === '#ef5862').length, 2);
+    state.gridVisible = true;
+    strokes.length = 0;
+    SongPlayer.prototype.draw.call(state, 0);
+    const grid = strokes.filter(s => s.color === '#afb5c2').map(s => s.path[0][0]);
+    assert.ok(grid.some(x => Math.abs(x - 50.7) <= 0.51) && grid.some(x => Math.abs(x - 340) <= 0.51), 'grid follows both tempo anchors');
+    assert.ok(!grid.includes(300.5 + 50), 'old beat period ends at the next marker');
     assert.deepEqual(strokes.filter(s => s.color === '#ef5862').map(s => s.path[0][0]), [0.7, 300]);
     assert.equal(strokes.at(-1).color, '#ef5862');
+    for (const division of [2,3,4,8]) {
+      state.division = division;
+      strokes.length = 0;
+      SongPlayer.prototype.draw.call(state, 0);
+      assert.equal(strokes.filter(s => s.color === '#afb5c2' && s.path[0][0] < 50).length, division);
+    }
     state.analysis.segments[0].beatOffset = 0;
     strokes.length = 0;
     SongPlayer.prototype.draw.call(state, 0);
@@ -537,3 +564,19 @@ test('the visualizer responds to music and fades to silence on pause', () => {
   }
 });
 
+
+test('offset buttons and undo recalculate the displayed deviation', () => {
+  const ui = renderer();
+  const result = {duration:10, mainBpm:120, segments:[{start:0,end:10,beatOffset:.04,bpm:120}]};
+  const events = Array.from({length:20},(_,i)=>({ms:500*i+10,strength:1}));
+  ui.activateTrack({ filename:'offset.wav', audio:{}, result, events, metadata:{size:2}, history:new TimingHistory() });
+  const button = () => ui.get('segments').children[0].cells[5].children[0];
+  assert.ok(button().textContent.includes('30'));
+  button().events.click();
+  assert.equal(ui.get('auto-offset').disabled,true);
+  assert.equal(ui.get('segments').children[0].cells[3].children[0].value,'10');
+  ui.key('KeyZ');
+  assert.equal(ui.get('auto-offset').disabled,false);
+  ui.get('auto-offset').onclick();
+  assert.equal(ui.get('segments').children[0].cells[3].children[0].value,'10');
+});

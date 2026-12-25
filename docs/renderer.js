@@ -15174,6 +15174,31 @@ var init_WavPackParser = __esm({
   }
 });
 
+// src/tap-tempo.ts
+var TapTempo;
+var init_tap_tempo = __esm({
+  "src/tap-tempo.ts"() {
+    "use strict";
+    TapTempo = class {
+      taps = [];
+      reset() {
+        this.taps = [];
+      }
+      tap(milliseconds) {
+        if (!Number.isFinite(milliseconds)) return;
+        const previous = this.taps.at(-1);
+        if (previous !== void 0 && milliseconds - previous < 80) return;
+        if (previous !== void 0 && milliseconds - previous > 3e3) this.reset();
+        this.taps.push(milliseconds);
+        if (this.taps.length > 9) this.taps.shift();
+        if (this.taps.length < 2) return;
+        const interval = (milliseconds - this.taps[0]) / (this.taps.length - 1);
+        return Math.round(6e6 / interval) / 100;
+      }
+    };
+  }
+});
+
 // src/timing.ts
 function timingOffset(segment, index) {
   return index === 0 ? segment.beatOffset ?? segment.start : segment.start;
@@ -15187,6 +15212,7 @@ function setTimingBpm(analysis, index, bpm) {
   bpm = Math.round(bpm * 100) / 100;
   if (!analysis.segments[index] || !Number.isFinite(bpm) || bpm <= 0) return false;
   if (analysis.segments[index].bpm === bpm) return true;
+  delete analysis.segments[index].previewDelayMs;
   analysis.segments[index].bpm = bpm;
   refreshMainBpm(analysis);
   return true;
@@ -15205,6 +15231,7 @@ function moveTiming(analysis, index, seconds) {
   seconds = Math.round(seconds * 1e3) / 1e3;
   const [minimum, maximum] = timingMoveBounds(analysis, index);
   if (seconds < minimum || seconds > maximum) return false;
+  delete segment.previewDelayMs;
   segment.start = seconds;
   segment.beatOffset = seconds;
   if (index > 0) analysis.segments[index - 1].end = seconds;
@@ -15296,6 +15323,16 @@ var init_locales = __esm({
     "use strict";
     languages = ["en", "ru", "pl", "de", "fr", "tr", "es", "pt-BR", "it", "ja"];
     translations = {
+      "Beat": ["Puls", "Schlag", "Temps", "Vuru\u015F"],
+      "Offsets": ["Przesuni\u0119cia", "Versatz", "D\xE9calages", "Ofsetler"],
+      "Drag offsets": ["Przeci\u0105ganie znacznik\xF3w", "Marker verschieben", "D\xE9placer les rep\xE8res", "\u0130\u015Faret\xE7ileri s\xFCr\xFCkle"],
+      "Beat grid": ["Siatka rytmu", "Taktraster", "Grille rythmique", "Ritim \u0131zgaras\u0131"],
+      "No reliable corrections": ["Brak pewnych poprawek", "Keine sicheren Korrekturen", "Aucune correction fiable", "G\xFCvenilir d\xFCzeltme yok"],
+      "Nearest attack only": ["Tylko najbli\u017Cszy atak", "Nur n\xE4chster Anschlag", "Attaque la plus proche uniquement", "Yaln\u0131zca en yak\u0131n vuru\u015F"],
+      "Auto offset": ["Auto offset", "Auto-Versatz", "Calage auto", "Otomatik kayd\u0131r"],
+      "Offsets updated": ["Zaktualizowano przesuni\u0119cia", "Versatz aktualisiert", "D\xE9calages mis \xE0 jour", "Kaymalar g\xFCncellendi"],
+      "Matched beats": ["Dopasowane uderzenia", "Passende Schl\xE4ge", "Temps align\xE9s", "E\u015Fle\u015Fen vuru\u015Flar"],
+      "Insufficient evidence": ["Za ma\u0142o danych", "Zu wenig Daten", "Donn\xE9es insuffisantes", "Yetersiz veri"],
       "Recent tracks": ["Ostatnie utwory", "Letzte Titel", "Morceaux r\xE9cents", "Son \u015Fark\u0131lar"],
       "Equalizer": ["Korektor", "Equalizer", "\xC9galiseur", "Ekolayz\u0131r"],
       "Enabled": ["W\u0142.", "Ein", "Activ\xE9", "A\xE7\u0131k"],
@@ -15405,6 +15442,16 @@ var init_locales = __esm({
       "Delete timing at": ["Usu\u0144 znacznik w", "Zeitmarke l\xF6schen bei", "Supprimer le rep\xE8re \xE0", "Zaman i\u015Faretini sil:"]
     };
     extraTranslations = {
+      "Beat": ["Pulso", "Pulso", "Battito", "\u62CD"],
+      "Offsets": ["Desfases", "Deslocamentos", "Offset", "\u30AA\u30D5\u30BB\u30C3\u30C8"],
+      "Drag offsets": ["Arrastrar marcadores", "Arrastar marcadores", "Trascina marcatori", "\u30AA\u30D5\u30BB\u30C3\u30C8\u3092\u30C9\u30E9\u30C3\u30B0"],
+      "Beat grid": ["Cuadr\xEDcula", "Grade r\xEDtmica", "Griglia", "\u62CD\u30B0\u30EA\u30C3\u30C9"],
+      "No reliable corrections": ["Sin correcciones fiables", "Sem corre\xE7\xF5es confi\xE1veis", "Nessuna correzione affidabile", "\u78BA\u5B9F\u306B\u88DC\u6B63\u3067\u304D\u308B\u7B87\u6240\u306F\u3042\u308A\u307E\u305B\u3093"],
+      "Nearest attack only": ["Solo el ataque m\xE1s cercano", "Apenas o ataque mais pr\xF3ximo", "Solo attacco pi\xF9 vicino", "\u6700\u5BC4\u308A\u306E\u30A2\u30BF\u30C3\u30AF\u306E\u307F"],
+      "Auto offset": ["Ajuste autom\xE1tico", "Ajuste autom\xE1tico", "Allinea", "\u81EA\u52D5\u8ABF\u6574"],
+      "Offsets updated": ["Ajustes aplicados", "Ajustes aplicados", "Offset aggiornati", "\u8ABF\u6574\u6E08\u307F"],
+      "Matched beats": ["Pulsos alineados", "Batidas alinhadas", "Battiti allineati", "\u4E00\u81F4\u3057\u305F\u62CD"],
+      "Insufficient evidence": ["Sin datos suficientes", "Dados insuficientes", "Dati insufficienti", "\u30C7\u30FC\u30BF\u4E0D\u8DB3"],
       "Recent tracks": ["Canciones recientes", "M\xFAsicas recentes", "Brani recenti", "\u6700\u8FD1\u306E\u66F2"],
       "Equalizer": ["Ecualizador", "Equalizador", "Equalizzatore", "\u30A4\u30B3\u30E9\u30A4\u30B6\u30FC"],
       "Enabled": ["Activado", "Ativado", "Attivo", "\u6709\u52B9"],
@@ -15827,6 +15874,16 @@ var init_settings = __esm({
     } catch {
     }
     ru = {
+      "Beat": "\u0414\u043E\u043B\u044F",
+      "Offsets": "\u041E\u0444\u0444\u0441\u0435\u0442\u044B",
+      "Drag offsets": "\u041F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435 \u043E\u0444\u0444\u0441\u0435\u0442\u043E\u0432 \u043C\u044B\u0448\u044C\u044E",
+      "Beat grid": "\u0421\u0435\u0442\u043A\u0430",
+      "No reliable corrections": "\u041D\u0435\u0442 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u044B\u0445 \u0441\u0434\u0432\u0438\u0433\u043E\u0432 \u0434\u043B\u044F \u043A\u043E\u0440\u0440\u0435\u043A\u0446\u0438\u0438",
+      "Nearest attack only": "\u0422\u043E\u043B\u044C\u043A\u043E \u0431\u043B\u0438\u0436\u0430\u0439\u0448\u0430\u044F \u0430\u0442\u0430\u043A\u0430",
+      "Auto offset": "\u0410\u0432\u0442\u043E\u043A\u043E\u0440\u0440\u0435\u043A\u0446\u0438\u044F",
+      "Offsets updated": "\u041E\u0444\u0444\u0441\u0435\u0442\u044B \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u044B",
+      "Matched beats": "\u0421\u043E\u0432\u043F\u0430\u0432\u0448\u0438\u0435 \u0434\u043E\u043B\u0438",
+      "Insufficient evidence": "\u041D\u0435\u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E \u0434\u0430\u043D\u043D\u044B\u0445",
       "Settings": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
       "Close settings": "\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
       "Interface": "\u0418\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441",
@@ -15966,6 +16023,8 @@ var init_player = __esm({
     init_settings();
     metronomeDelaySeconds = 0.015;
     SongPlayer = class {
+      gridColors = [];
+      gridVisible = false;
       onTimingChange;
       get isDraggingTiming() {
         return this.draggingTiming !== void 0;
@@ -15990,6 +16049,7 @@ var init_player = __esm({
       clock = document.getElementById("clock");
       pulse = document.getElementById("pulse");
       followPlayback = true;
+      dragEnabled = false;
       zoom = 1;
       viewStart = 0;
       filePath = "";
@@ -16047,13 +16107,30 @@ var init_player = __esm({
         this.analyser.connect(this.context.destination);
         this.clickGain.connect(this.context.destination);
         this.play.onclick = () => this.spaceAction();
+        window.addEventListener("keydown", (event) => this.handleSpaceKey(event), true);
+        this.seek.oninput = () => this.jump(this.seek.valueAsNumber);
+        this.bindTimingDrag();
+        window.addEventListener("resize", () => {
+          if (this.buffer) this.draw(this.current());
+        });
+        const gridButton = document.getElementById("toggle-grid");
+        gridButton.onclick = () => {
+          this.gridVisible = !this.gridVisible;
+          gridButton.setAttribute("aria-pressed", String(this.gridVisible));
+          if (this.buffer) this.draw(this.current());
+        };
+        const dragButton = document.getElementById("toggle-drag");
+        dragButton.onclick = () => {
+          this.dragEnabled = !this.dragEnabled;
+          dragButton.setAttribute("aria-pressed", String(this.dragEnabled));
+          this.seek.style.cursor = "pointer";
+          this.seek.title = "";
+          dragButton.blur();
+        };
         document.getElementById("restart-moment").onclick = () => {
           this.toggleRestartMoment();
           document.getElementById("restart-moment").blur();
         };
-        window.addEventListener("keydown", (event) => this.handleSpaceKey(event), true);
-        this.seek.oninput = () => this.jump(this.seek.valueAsNumber);
-        this.bindTimingDrag();
         for (const [id, offset] of [["previous-bpm", -1], ["current-bpm", 0], ["next-bpm", 1]]) {
           document.getElementById(id).onclick = () => {
             const segments = this.analysis?.segments ?? [];
@@ -16067,9 +16144,8 @@ var init_player = __esm({
           const bridge = window.songMetadata;
           if (this.filePath) void bridge?.reveal(this.filePath);
         };
-        document.querySelector(".wave-area").addEventListener("wheel", (event) => {
+        document.getElementById("detail-track").addEventListener("wheel", (event) => {
           const wheel = event;
-          if (wheel.target instanceof Element && wheel.target.closest(".wave-division")) return;
           if (!this.buffer || !wheel.ctrlKey && !wheel.shiftKey) return;
           wheel.preventDefault();
           this.followPlayback = false;
@@ -16111,6 +16187,7 @@ var init_player = __esm({
         metronome.checked = this.metronome;
         division.oninput = () => {
           this.division = division.valueAsNumber;
+          if (this.gridVisible && this.buffer) this.draw(this.current());
           document.getElementById("division-label").textContent = "1/" + this.division;
           try {
             localStorage.setItem("tempomark.beatDivision", String(this.division));
@@ -16127,6 +16204,7 @@ var init_player = __esm({
           this.resetClicks();
         };
         this.bindVolume("music-volume", "tempomark.musicVolume", 0.5, (value) => {
+          document.getElementById("music-level").textContent = Math.round(value * 100) + "%";
           this.music.gain.setTargetAtTime(value * value, this.context.currentTime, 0.015);
         });
         this.bindVolume("click-volume", "tempomark.clickVolume", 0.5, (value) => {
@@ -16148,7 +16226,7 @@ var init_player = __esm({
           if (event.defaultPrevented || !matchesWheel("division", event) || !this.buffer || this.draggingTiming || document.querySelector("dialog[open]")) return;
           const target = event.target;
           if (target instanceof Element) {
-            if (target.closest(".wave-area") && !target.closest(".wave-division")) return;
+            if (target.closest("#detail-track")) return;
             if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]') && target !== divisionRange) return;
           }
           const delta = event.deltaY || event.deltaX;
@@ -16168,7 +16246,7 @@ var init_player = __esm({
           const volume = document.getElementById(metronomeVolume ? "click-volume" : "music-volume");
           const target = event.target;
           if (target instanceof Element) {
-            if (musicVolume && target.closest(".wave-area")) return;
+            if (musicVolume && target.closest("#detail-track")) return;
             if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]') && target !== volume) return;
           }
           const delta = event.deltaY || event.deltaX;
@@ -16362,10 +16440,10 @@ var init_player = __esm({
         input2.style.setProperty("--fill", percent + "%");
         input2.title = input2.id === "division" ? "1/" + input2.value : Math.round(input2.valueAsNumber * 100) + "%";
       }
-      bindTimingDrag() {
+      bindTimingDrag(seek = this.seek) {
         const nearest = (clientX) => {
-          if (!this.buffer || !this.analysis) return -1;
-          const rect = this.seek.getBoundingClientRect();
+          if (!this.dragEnabled || !this.buffer || !this.analysis) return -1;
+          const rect = seek.getBoundingClientRect();
           const span = this.buffer.duration / this.zoom;
           let found = -1, distance = 9;
           for (const [index, segment] of this.analysis.segments.entries()) {
@@ -16380,7 +16458,7 @@ var init_player = __esm({
           }
           return found;
         };
-        this.seek.addEventListener("pointerdown", (event) => {
+        seek.addEventListener("pointerdown", (event) => {
           if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey) return;
           const index = nearest(event.clientX);
           if (index < 0 || !this.analysis) return;
@@ -16389,24 +16467,24 @@ var init_player = __esm({
           const original = timingOffset(this.analysis.segments[index], index);
           this.draggingTiming = { index, pointer: event.pointerId, x: event.clientX, original, preview: original, follow: this.followPlayback };
           this.followPlayback = false;
-          this.seek.setPointerCapture(event.pointerId);
-          this.seek.style.cursor = "ew-resize";
+          seek.setPointerCapture(event.pointerId);
+          seek.style.cursor = "ew-resize";
         }, { capture: true });
-        this.seek.addEventListener("pointermove", (event) => {
+        seek.addEventListener("pointermove", (event) => {
           const drag = this.draggingTiming;
           if (!drag) {
-            this.seek.style.cursor = nearest(event.clientX) >= 0 ? "ew-resize" : "pointer";
-            this.seek.title = t("Drag a red marker to move its timing. Click elsewhere to seek.");
+            seek.style.cursor = nearest(event.clientX) >= 0 ? "ew-resize" : "pointer";
+            seek.title = this.dragEnabled ? t("Drag a red marker to move its timing. Click elsewhere to seek.") : "";
             return;
           }
           if (drag.pointer !== event.pointerId || !this.buffer || !this.analysis) return;
           event.preventDefault();
           event.stopImmediatePropagation();
-          const rect = this.seek.getBoundingClientRect();
+          const rect = seek.getBoundingClientRect();
           const [minimum, maximum] = timingMoveBounds(this.analysis, drag.index);
           const position = drag.original + (event.clientX - drag.x) / rect.width * this.buffer.duration / this.zoom;
           drag.preview = Math.max(minimum, Math.min(maximum, Math.round(position * 1e3) / 1e3));
-          this.seek.title = t("Section start: ") + Math.round(drag.preview * 1e3) + " " + t("ms");
+          seek.title = t("Section start: ") + Math.round(drag.preview * 1e3) + " " + t("ms");
           this.draw(this.current());
         }, { capture: true });
         const finish = (event, commit) => {
@@ -16416,17 +16494,17 @@ var init_player = __esm({
           event.stopImmediatePropagation();
           this.draggingTiming = void 0;
           this.followPlayback = drag.follow;
-          if (this.seek.hasPointerCapture(event.pointerId)) this.seek.releasePointerCapture(event.pointerId);
-          this.seek.style.cursor = "pointer";
+          if (seek.hasPointerCapture(event.pointerId)) seek.releasePointerCapture(event.pointerId);
+          seek.style.cursor = "pointer";
           if (commit && this.analysis && drag.preview !== drag.original && moveTiming(this.analysis, drag.index, drag.preview)) {
             this.resetClicks();
             this.onTimingChange?.(this.analysis);
           }
           this.update();
         };
-        this.seek.addEventListener("pointerup", (event) => finish(event, true), { capture: true });
-        this.seek.addEventListener("pointercancel", (event) => finish(event, false), { capture: true });
-        this.seek.addEventListener("lostpointercapture", (event) => finish(event, false));
+        seek.addEventListener("pointerup", (event) => finish(event, true), { capture: true });
+        seek.addEventListener("pointercancel", (event) => finish(event, false), { capture: true });
+        seek.addEventListener("lostpointercapture", (event) => finish(event, false));
       }
       bindVolume(id, key, fallback, apply) {
         const input2 = document.getElementById(id);
@@ -16451,6 +16529,7 @@ var init_player = __esm({
         };
       }
       clear() {
+        document.getElementById("wave-detail").hidden = true;
         this.draggingTiming = void 0;
         this.pause();
         this.buffer = void 0;
@@ -16472,6 +16551,7 @@ var init_player = __esm({
         this.clear();
         this.buffer = buffer;
         this.updateRestartControl();
+        document.getElementById("wave-detail").hidden = false;
         this.analysis = analysis;
         this.seek.max = String(buffer.duration);
         this.seek.value = "0";
@@ -16546,8 +16626,8 @@ var init_player = __esm({
         document.getElementById("restart-position").textContent = enabled ? this.format(this.restartPosition) : "";
       }
       updateLanguage() {
-        this.play.setAttribute("aria-label", t(this.playing ? "Pause" : "Play"));
         this.updateRestartControl();
+        this.play.setAttribute("aria-label", t(this.playing ? "Pause" : "Play"));
         document.getElementById("division-label").title = keyLabel("division") + " + " + t("Mouse wheel");
       }
       handleSpaceKey(event) {
@@ -16648,11 +16728,13 @@ var init_player = __esm({
         for (const [index, segment] of this.analysis.segments.entries()) {
           const anchor = timingOffset(segment, index);
           const interval = 60 / segment.bpm / this.division;
-          const end = this.analysis.segments[index + 1]?.start ?? this.buffer.duration;
+          const delay = segment.previewDelayMs === void 0 ? metronomeDelaySeconds : segment.previewDelayMs / 1e3 / this.playbackRate;
+          const next = this.analysis.segments[index + 1];
+          const end = next ? next.start - 1e-3 : this.buffer.duration;
           let beat = Math.max(0, Math.ceil((from - anchor) / interval - 1e-8));
           for (let at = anchor + beat * interval; at < Math.min(until, end); at = anchor + ++beat * interval) {
             if (at < from || at < segment.start) continue;
-            this.click(this.origin + at / this.playbackRate + metronomeDelaySeconds, beat % this.division === 0);
+            this.click(this.origin + at / this.playbackRate + delay, beat % this.division === 0);
           }
         }
         this.scheduledUntil = until;
@@ -16683,24 +16765,26 @@ var init_player = __esm({
         document.getElementById("previous-bpm").textContent = bpm(active - 1);
         document.getElementById("current-bpm").textContent = bpm(active);
         document.getElementById("next-bpm").textContent = active < 0 ? bpm(0) : bpm(active + 1);
+        if (!this.buffer) return;
+        const span = this.buffer.duration / this.zoom;
+        const maximum = Math.max(1e-3, ...this.waveform);
+        document.getElementById("wave-zoom").textContent = "\xD7" + this.zoom.toFixed(1);
         const canvas = document.getElementById("wave");
         const width = canvas.clientWidth;
-        const height = canvas.clientHeight;
-        if (!width || !height || !this.buffer) return;
+        const height = canvas.clientHeight - 22;
+        if (!width || height <= 0) return;
         const ratio = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+        if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(canvas.clientHeight * ratio)) {
           canvas.width = Math.round(width * ratio);
-          canvas.height = Math.round(height * ratio);
+          canvas.height = Math.round(canvas.clientHeight * ratio);
         }
         const ctx = canvas.getContext("2d");
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx.clearRect(0, 0, width, height);
-        const maximum = Math.max(1e-3, ...this.waveform);
+        ctx.clearRect(0, 0, width, canvas.clientHeight);
         const gradient = ctx.createLinearGradient(0, 0, width, height);
         gradient.addColorStop(0, "#f2f2f2");
         gradient.addColorStop(0.55, "#c9c9c9");
         gradient.addColorStop(1, "#a6a6a6");
-        const span = this.buffer.duration / this.zoom;
         const fraction = (time - this.viewStart) / span;
         const bars = Math.max(1, Math.floor(width / 3));
         for (let i2 = 0; i2 < bars; i2++) {
@@ -16711,12 +16795,41 @@ var init_player = __esm({
           for (let j = first; j < Math.min(last, this.waveform.length); j++) power = Math.max(power, this.waveform[j]);
           const bar = Math.max(2, Math.sqrt(power / maximum) * (height - 15));
           ctx.fillStyle = gradient;
-          ctx.globalAlpha = at <= time ? 0.95 : 0.38;
+          ctx.globalAlpha = at <= time ? 0.8 : 0.38;
           ctx.beginPath();
           ctx.roundRect(i2 / bars * width, (height - bar) / 2 + 5, 2, bar, 1);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
+        if (this.gridVisible) {
+          for (const [index, segment] of segments.entries()) {
+            const anchor = this.draggingTiming?.index === index ? this.draggingTiming.preview : timingOffset(segment, index);
+            const end = this.draggingTiming?.index === index + 1 ? this.draggingTiming.preview : segment.end;
+            const beat = 60 / segment.bpm;
+            if (!(beat > 0) || !Number.isFinite(beat) || end <= this.viewStart || anchor >= this.viewStart + span) continue;
+            const spacing = beat * width / span;
+            const division = this.division ?? 1;
+            let visible = division;
+            while (visible > 1 && (spacing / visible < 3 || division % visible !== 0)) visible--;
+            const stride = spacing < 5 ? 2 ** Math.ceil(Math.log2(5 / spacing)) : 1 / visible;
+            const first = Math.max(0, Math.ceil((this.viewStart - anchor) / (beat * stride)));
+            ctx.strokeStyle = this.gridColors?.[index] ?? "#afb5c2";
+            ctx.lineWidth = 1;
+            for (let n = first; n < first + width + 1; n++) {
+              const at = anchor + n * stride * beat;
+              if (at >= Math.min(end - 1e-3, this.viewStart + span)) break;
+              const x2 = Math.floor((at - this.viewStart) / span * width) + 0.5;
+              const minor = n % visible !== 0;
+              const strong = !minor && n / visible % 4 === 0;
+              ctx.globalAlpha = minor ? 0.29 : strong ? 0.86 : 0.52;
+              ctx.beginPath();
+              ctx.moveTo(x2, minor ? 13 : strong ? 1 : 6);
+              ctx.lineTo(x2, height);
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
         if (this.restartPosition !== void 0) {
           const x2 = (this.restartPosition - this.viewStart) / span * width;
           if (x2 >= 0 && x2 < width) {
@@ -16726,7 +16839,6 @@ var init_player = __esm({
         }
         ctx.fillStyle = "#b5b5b5";
         ctx.font = "10px Segoe UI";
-        document.getElementById("wave-zoom").textContent = "\xD7" + this.zoom.toFixed(1);
         ctx.strokeStyle = "#ffffff";
         ctx.beginPath();
         ctx.moveTo(fraction * width, 0);
@@ -16743,6 +16855,14 @@ var init_player = __esm({
           ctx.moveTo(x2, 0);
           ctx.lineTo(x2, height);
           ctx.stroke();
+        }
+        const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((value) => value * width >= 80 * span) ?? Math.ceil(80 * span / width);
+        ctx.fillStyle = "#aaa";
+        ctx.font = "11px Segoe UI";
+        for (let n = Math.ceil(this.viewStart / step); n * step < this.viewStart + span; n++) {
+          const x2 = Math.round((n * step - this.viewStart) / span * width);
+          ctx.fillRect(x2, height + 2, 1, 4);
+          if (x2 + 62 < width) ctx.fillText(this.format(n * step + 1e-6), x2 + 3, height + 15);
         }
       }
       format(seconds) {
@@ -16768,9 +16888,9 @@ function createOsu(result, audioFilename2) {
     "",
     "[Metadata]",
     "Title: " + title,
-    "Artist: Unknown",
-    "Creator: TempoMark",
-    "Version: Tempo map",
+    "Artist:",
+    "Creator:",
+    "Version:",
     "",
     "[Difficulty]",
     "HPDrainRate:5",
@@ -16787,7 +16907,7 @@ function createOsu(result, audioFilename2) {
     ""
   ].join("\r\n");
 }
-function createIni(result) {
+function createIni(result, audioFilename2 = "") {
   return JSON.stringify({
     timings: result.segments.map((segment, index) => [segment.bpm, timingOffset(segment, index) * 1e3]),
     bookmarks: [],
@@ -16797,9 +16917,9 @@ function createIni(result) {
     currentTime: 0,
     beatDivisor: 0,
     exportOffset: 0,
-    mappers: "None",
-    songName: "Untitled Song",
-    difficulty: "N/A",
+    mappers: "",
+    songName: audioFilename2.replace(/[\r\n]/g, "").replace(/\.[^.]+$/, ""),
+    difficulty: "",
     useCover: true,
     cover: "Default",
     customDifficulty: "",
@@ -17552,11 +17672,11 @@ function createRhm(result, audioFilename2, audio, cover) {
     LegacyId: null,
     SongName: title,
     Title: title,
-    Mappers: ["TempoMark"],
+    Mappers: [],
     IsExplicit: false,
     Duration: Math.round(result.duration * 1e3),
     Difficulty: 1,
-    CustomDifficultyName: "Tempo map",
+    CustomDifficultyName: "",
     StarRating: 0,
     // Leave optional hitsound fields absent, as in the game's own timing templates.
     Notes: [],
@@ -17606,31 +17726,6 @@ var init_history = __esm({
   }
 });
 
-// src/tap-tempo.ts
-var TapTempo;
-var init_tap_tempo = __esm({
-  "src/tap-tempo.ts"() {
-    "use strict";
-    TapTempo = class {
-      taps = [];
-      reset() {
-        this.taps = [];
-      }
-      tap(milliseconds) {
-        if (!Number.isFinite(milliseconds)) return;
-        const previous = this.taps.at(-1);
-        if (previous !== void 0 && milliseconds - previous < 80) return;
-        if (previous !== void 0 && milliseconds - previous > 3e3) this.reset();
-        this.taps.push(milliseconds);
-        if (this.taps.length > 9) this.taps.shift();
-        if (this.taps.length < 2) return;
-        const interval = (milliseconds - this.taps[0]) / (this.taps.length - 1);
-        return Math.round(6e6 / interval) / 100;
-      }
-    };
-  }
-});
-
 // src/session-cache.ts
 var SessionCache;
 var init_session_cache = __esm({
@@ -17655,6 +17750,95 @@ var init_session_cache = __esm({
         return [...this.tracks.entries()].reverse();
       }
     };
+  }
+});
+
+// src/grid-check.ts
+function median(values) {
+  const sorted = values.slice().sort((a, b) => a - b);
+  return (sorted[Math.floor(sorted.length / 2)] + sorted[Math.floor((sorted.length - 1) / 2)]) / 2;
+}
+function localCheck(signal, origin, period, beats) {
+  const unknown = { beats, matches: 0 };
+  if (!signal || beats < 1) return unknown;
+  const radius = Math.floor(Math.min(45, period / 5));
+  const center = Math.round(origin);
+  const from = Math.max(0, center - radius), to = Math.min(signal.length, center + radius + 1);
+  let peak = from, sum = 0, rival = 0;
+  for (let i2 = from; i2 < to; i2++) {
+    sum += signal[i2];
+    if (signal[i2] > signal[peak]) peak = i2;
+  }
+  for (let i2 = from; i2 < to; i2++) if (Math.abs(i2 - peak) > 9) rival = Math.max(rival, signal[i2]);
+  if (to <= from || signal[peak] < 0.1 || signal[peak] <= 5 * sum / (to - from) || signal[peak] < rival * 1.4 || Math.abs(peak - center) > radius - 5) return unknown;
+  return { beats, matches: 1, error: Math.abs(peak - center), local: true };
+}
+function inspectGrid(result, events, signal) {
+  let cursor = 0;
+  return result.segments.map((section, index) => {
+    const origin = timingOffset(section, index) * 1e3;
+    const period = 6e4 / section.bpm;
+    const radius = Math.floor(Math.min(100, period * 0.3));
+    const end = section.end * 1e3;
+    const beats = Math.max(0, Math.ceil((end - origin - 0.5) / period));
+    const unknown = localCheck(signal, origin, period, beats);
+    if (radius < 6 || !Number.isFinite(period) || beats < 3) return unknown;
+    while (cursor < events.length && events[cursor].ms < origin - radius) cursor++;
+    const candidates = [];
+    for (let j = cursor; j < events.length && events[j].ms < end; j++) {
+      const event = events[j];
+      const beat = Math.round((event.ms - origin) / period);
+      const delta = event.ms - origin - beat * period;
+      if (beat >= 0 && beat < beats && Math.abs(delta) <= radius) {
+        candidates.push({ beat, delta, strength: event.strength });
+      }
+    }
+    if (candidates.length < 3) return unknown;
+    const cap = 2 * median(candidates.map((c) => c.strength));
+    const bins = new Float64Array(2 * radius + 1);
+    for (const { delta, strength } of candidates) {
+      const center2 = radius + Math.round(delta);
+      for (let j = Math.max(0, center2 - 7); j <= Math.min(2 * radius, center2 + 7); j++) {
+        bins[j] += (8 - Math.abs(j - center2)) * Math.min(cap, strength);
+      }
+    }
+    const peak = Math.max(...bins);
+    const center = bins.indexOf(peak) - radius;
+    const rival = bins.reduce((max2, score, i2) => Math.abs(i2 - radius - center) > 14 ? Math.max(score, max2) : max2, 0);
+    const near = candidates.filter((c) => Math.abs(c.delta - center) <= 7);
+    if (near.length < Math.max(3, beats * 0.25) || peak <= rival * 1.12) return unknown;
+    const shifts = near.map((c) => c.delta);
+    const shift = Math.round(median(shifts));
+    const check = { beats, matches: near.length, error: Math.round(median(shifts.map(Math.abs))) };
+    const first = near.filter((c) => c.beat < beats / 2);
+    const last = near.filter((c) => c.beat >= beats / 2);
+    const [min, max] = timingMoveBounds(result, index);
+    const target = Math.round(origin + shift) / 1e3;
+    const previous = result.segments[index - 1];
+    if (previous) {
+      const previousBeat = 6e4 / previous.bpm;
+      const gap = origin - timingOffset(previous, index - 1) * 1e3;
+      const shared = Math.abs(gap - Math.round(gap / previousBeat) * previousBeat) < 2;
+      if (shared && Math.abs(shift) > 8) return unknown;
+    }
+    if (beats >= 8 && Math.abs(shift) >= 5 && Math.abs(shift) < radius - 2 && target >= min && target <= max && first.length >= 3 && last.length >= 3 && near.length >= beats * 0.55 && peak > rival * 1.55 && Math.abs(median(first.map((c) => c.delta)) - median(last.map((c) => c.delta))) <= 3) {
+      check.shift = shift;
+    }
+    return check;
+  });
+}
+function correctOffsets(result, checks, only) {
+  let changed = 0;
+  for (const [i2, check] of checks.entries()) {
+    if (check.shift === void 0 || only !== void 0 && i2 !== only) continue;
+    if (moveTiming(result, i2, timingOffset(result.segments[i2], i2) + check.shift / 1e3)) changed++;
+  }
+  return changed;
+}
+var init_grid_check = __esm({
+  "src/grid-check.ts"() {
+    "use strict";
+    init_timing();
   }
 });
 
@@ -17710,11 +17894,11 @@ function updateExportButtons() {
 }
 function downloadTimings(format) {
   if (!exportResult?.segments.length) return;
-  const text = format === "osu" ? createOsu(exportResult, audioFilename) : createIni(exportResult);
+  const text = format === "osu" ? createOsu(exportResult, audioFilename) : createIni(exportResult, audioFilename);
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = audioFilename.replace(/\.[^.]+$/, "") + " [TempoMark]." + format;
+  link.download = audioFilename.replace(/\.[^.]+$/, "") + "." + format;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1e3);
 }
@@ -17729,7 +17913,7 @@ async function downloadRhm() {
     const url = URL.createObjectURL(new Blob([new Uint8Array(archive)], { type: "application/zip" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = track.filename.replace(/\.[^.]+$/, "") + " [TempoMark].rhm";
+    link.download = track.filename.replace(/\.[^.]+$/, "") + ".rhm";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
   } catch (error) {
@@ -17748,6 +17932,7 @@ async function processFile(file) {
     return;
   }
   activeTrack = void 0;
+  resetSongTools();
   player.clear();
   element("loading").hidden = false;
   exportOsu.disabled = true;
@@ -17755,7 +17940,6 @@ async function processFile(file) {
   exportRhm.disabled = true;
   exportResult = void 0;
   history = new TimingHistory();
-  resetSongTools();
   choose.disabled = true;
   renderRecentTracks();
   resultPanel.hidden = true;
@@ -17773,14 +17957,14 @@ async function processFile(file) {
     }
     worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     const analyzer = worker;
-    const result = await new Promise((resolve, reject) => {
-      analyzer.onmessage = ({ data }) => data.result ? resolve(data.result) : reject(new Error(data.error));
+    const { result, events, signal } = await new Promise((resolve, reject) => {
+      analyzer.onmessage = ({ data }) => data.result ? resolve(data) : reject(new Error(data.error));
       analyzer.onerror = (event) => reject(new Error(event.message || "Could not start analysis"));
       analyzer.postMessage({ samples, sampleRate: audio.sampleRate, fastGrid: "auto" }, [samples.buffer]);
     });
     const bridge = window.songMetadata;
     const metadata = await bridge?.read(file).catch(() => void 0);
-    const track = { filename: file.name, file, audio, result, history, metadata: { ...metadata, size: file.size } };
+    const track = { filename: file.name, file, audio, result, events, signal, history, metadata: { ...metadata, size: file.size } };
     sessionTracks.set(key, track);
     activateTrack(track);
   } catch (error) {
@@ -17814,11 +17998,27 @@ function render(filename, result) {
   element("main-bpm").textContent = result.mainBpm === null ? "\u2014" : number.format(result.mainBpm);
   const changes = result.segments.filter((segment, index, all) => index > 0 && Math.abs(segment.bpm - all[index - 1].bpm) > 1e-6).length;
   element("section-count").textContent = `${result.segments.length} ${t("sections")} \xB7 ${changes} ${t("BPM changes")}`;
+  const checks = inspectGrid(result, activeTrack?.events ?? [], activeTrack?.signal);
+  const colors = checks.map((c) => c.error === void 0 ? "#9299a8" : c.error <= 8 ? "#67dbb1" : c.error <= 20 ? "#f4c368" : "#ff858b");
+  player.gridColors = colors;
+  const auto = element("auto-offset");
+  const count = checks.filter((c) => c.shift !== void 0).length;
+  auto.disabled = count === 0;
+  auto.title = count ? t("Auto offset") + " \xB7 " + count : t("No reliable corrections");
+  auto.textContent = t("Auto offset") + (count ? " \xB7 " + count : "");
+  const apply = (index) => {
+    if (result !== exportResult || !correctOffsets(result, checks, index)) return;
+    player.refresh(result);
+    render(filename, result);
+    element("offset-feedback").textContent = t("Offsets updated") + " \xB7 " + t("Undo") + " " + keyLabel("undo");
+  };
+  element("offset-feedback").textContent = "";
+  auto.onclick = () => apply();
   rows.replaceChildren();
   if (!result.segments.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 5;
+    cell.colSpan = 6;
     cell.className = "empty-sections";
     cell.textContent = t("No tempo sections. Use + to add one.");
     row.append(cell);
@@ -17827,9 +18027,9 @@ function render(filename, result) {
   for (const [index, segment] of result.segments.entries()) {
     const row = document.createElement("tr");
     for (const value of [timestamp(timingOffset(segment, index)), timestamp(segment.end), number.format(segment.bpm), String(Math.round(segment.start * 1e3))]) {
-      const cell = document.createElement("td");
-      cell.textContent = value;
-      row.append(cell);
+      const cell2 = document.createElement("td");
+      cell2.textContent = value;
+      row.append(cell2);
     }
     const bpm = document.createElement("input");
     bpm.type = "number";
@@ -17906,21 +18106,40 @@ function render(filename, result) {
     actions.className = "timing-actions";
     actions.append(jump, remove);
     row.append(actions);
+    const check = checks[index];
+    const cell = document.createElement("td");
+    const badge = document.createElement("button");
+    badge.type = "button";
+    badge.className = "grid-error " + (check.error === void 0 ? "unknown" : check.error <= 8 ? "good" : check.error <= 20 ? "fair" : "poor");
+    badge.disabled = check.shift === void 0;
+    badge.textContent = check.error === void 0 ? "\u2014" : (check.local ? "\u2248" : "") + check.error + " " + t("ms");
+    const detail = check.error === void 0 ? t("Insufficient evidence") : check.local ? t("Nearest attack only") : t("Matched beats") + " " + check.matches + "/" + check.beats;
+    badge.title = detail;
+    if (check.shift !== void 0) {
+      badge.textContent += " \u2197";
+      badge.title += " \xB7 " + t("Auto offset") + " " + (check.shift > 0 ? "+" : "") + check.shift + " " + t("ms");
+      badge.addEventListener("click", () => apply(index));
+    }
+    cell.title = badge.title;
+    badge.setAttribute("aria-label", badge.title + " \xB7 " + badge.textContent);
+    cell.append(badge);
+    row.append(cell);
     rows.append(row);
   }
   resultPanel.hidden = false;
 }
-var exportIni, exportOsu, exportRhm, exportingRhm, exportResult, audioFilename, history, tapTempo, sessionTracks, activeTrack, input, choose, dropArea, status, resultPanel, rows, number, player;
+var exportIni, exportOsu, exportRhm, exportingRhm, exportResult, audioFilename, history, sessionTracks, activeTrack, tapTempo, input, choose, dropArea, status, resultPanel, rows, number, player;
 var init_renderer = __esm({
   "src/renderer.ts"() {
     "use strict";
+    init_tap_tempo();
     init_timing();
     init_player();
     init_osu();
     init_rhm();
     init_history();
-    init_tap_tempo();
     init_session_cache();
+    init_grid_check();
     init_settings();
     exportIni = element("export-ini");
     exportOsu = element("export-osu");
@@ -17928,8 +18147,8 @@ var init_renderer = __esm({
     exportingRhm = false;
     audioFilename = "";
     history = new TimingHistory();
-    tapTempo = new TapTempo();
     sessionTracks = new SessionCache();
+    tapTempo = new TapTempo();
     element("tap-bpm").addEventListener("click", () => {
       const bpm = tapTempo.tap(performance.now());
       element("tap-result").textContent = bpm === void 0 ? "\u2014 BPM" : bpm.toFixed(2) + " BPM";

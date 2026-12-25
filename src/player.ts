@@ -8,6 +8,8 @@ import type { Analysis } from './analyzer.js';
 const metronomeDelaySeconds = 0.015;
 
 export class SongPlayer {
+  gridColors: string[] = [];
+  private gridVisible = false;
   onTimingChange?: (analysis: Analysis) => void;
   get isDraggingTiming(): boolean { return this.draggingTiming !== undefined; }
   private draggingTiming?: { index: number; pointer: number; x: number; original: number; preview: number; follow: boolean };
@@ -30,6 +32,7 @@ export class SongPlayer {
   private clock = document.getElementById('clock')!;
   private pulse = document.getElementById('pulse')!;
   private followPlayback = true;
+  private dragEnabled = false;
   private zoom = 1;
   private viewStart = 0;
   private filePath = '';
@@ -86,13 +89,28 @@ export class SongPlayer {
     this.analyser.connect(this.context.destination);
     this.clickGain.connect(this.context.destination);
     this.play.onclick = () => this.spaceAction();
+    window.addEventListener('keydown', event => this.handleSpaceKey(event), true);
+    this.seek.oninput = () => this.jump(this.seek.valueAsNumber);
+    this.bindTimingDrag();
+    window.addEventListener('resize', () => { if (this.buffer) this.draw(this.current()); });
+    const gridButton = document.getElementById('toggle-grid')!;
+    gridButton.onclick = () => {
+      this.gridVisible = !this.gridVisible;
+      gridButton.setAttribute('aria-pressed', String(this.gridVisible));
+      if (this.buffer) this.draw(this.current());
+    };
+    const dragButton = document.getElementById('toggle-drag')!;
+    dragButton.onclick = () => {
+      this.dragEnabled = !this.dragEnabled;
+      dragButton.setAttribute('aria-pressed', String(this.dragEnabled));
+      this.seek.style.cursor = 'pointer';
+      this.seek.title = '';
+      dragButton.blur();
+    };
     document.getElementById('restart-moment')!.onclick = () => {
       this.toggleRestartMoment();
       document.getElementById('restart-moment')!.blur();
     };
-    window.addEventListener('keydown', event => this.handleSpaceKey(event), true);
-    this.seek.oninput = () => this.jump(this.seek.valueAsNumber);
-    this.bindTimingDrag();
     for (const [id, offset] of [['previous-bpm', -1], ['current-bpm', 0], ['next-bpm', 1]] as const) {
       document.getElementById(id)!.onclick = () => {
         const segments = this.analysis?.segments ?? [];
@@ -106,9 +124,8 @@ export class SongPlayer {
       const bridge = (window as unknown as { songMetadata?: { reveal(path: string): Promise<void> } }).songMetadata;
       if (this.filePath) void bridge?.reveal(this.filePath);
     };
-    document.querySelector('.wave-area')!.addEventListener('wheel', event => {
+    document.getElementById('detail-track')!.addEventListener('wheel', event => {
       const wheel = event as WheelEvent;
-      if (wheel.target instanceof Element && wheel.target.closest('.wave-division')) return;
       if (!this.buffer || (!wheel.ctrlKey && !wheel.shiftKey)) return;
       wheel.preventDefault();
       this.followPlayback = false;
@@ -150,6 +167,7 @@ export class SongPlayer {
     metronome.checked = this.metronome;
     division.oninput = () => {
       this.division = division.valueAsNumber;
+      if (this.gridVisible && this.buffer) this.draw(this.current());
       document.getElementById('division-label')!.textContent = '1/' + this.division;
       try { localStorage.setItem('tempomark.beatDivision', String(this.division)); } catch { /* Playback remains available. */ }
       this.resetClicks();
@@ -160,6 +178,7 @@ export class SongPlayer {
       this.resetClicks();
     };
     this.bindVolume('music-volume', 'tempomark.musicVolume', 0.5, value => {
+      document.getElementById('music-level')!.textContent = Math.round(value * 100) + '%';
       this.music.gain.setTargetAtTime(value * value, this.context.currentTime, 0.015);
     });
     this.bindVolume('click-volume', 'tempomark.clickVolume', 0.5, value => {
@@ -182,7 +201,7 @@ export class SongPlayer {
         || !this.buffer || this.draggingTiming || document.querySelector('dialog[open]')) return;
       const target = event.target;
       if (target instanceof Element) {
-        if (target.closest('.wave-area') && !target.closest('.wave-division')) return;
+        if (target.closest('#detail-track')) return;
         if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')
           && target !== divisionRange) return;
       }
@@ -204,7 +223,7 @@ export class SongPlayer {
       const volume = document.getElementById(metronomeVolume ? 'click-volume' : 'music-volume') as HTMLInputElement;
       const target = event.target;
       if (target instanceof Element) {
-        if (musicVolume && target.closest('.wave-area')) return;
+        if (musicVolume && target.closest('#detail-track')) return;
         if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')
           && target !== volume) return;
       }
@@ -355,10 +374,10 @@ export class SongPlayer {
     input.title = input.id === 'division' ? '1/' + input.value : Math.round(input.valueAsNumber * 100) + '%';
   }
 
-  private bindTimingDrag(): void {
+  private bindTimingDrag(seek: HTMLInputElement = this.seek): void {
     const nearest = (clientX: number): number => {
-      if (!this.buffer || !this.analysis) return -1;
-      const rect = this.seek.getBoundingClientRect();
+      if (!this.dragEnabled || !this.buffer || !this.analysis) return -1;
+      const rect = seek.getBoundingClientRect();
       const span = this.buffer.duration / this.zoom;
       let found = -1, distance = 9;
       for (const [index, segment] of this.analysis.segments.entries()) {
@@ -370,7 +389,7 @@ export class SongPlayer {
       }
       return found;
     };
-    this.seek.addEventListener('pointerdown', event => {
+    seek.addEventListener('pointerdown', event => {
       if (event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey) return;
       const index = nearest(event.clientX);
       if (index < 0 || !this.analysis) return;
@@ -379,24 +398,24 @@ export class SongPlayer {
       const original = timingOffset(this.analysis.segments[index], index);
       this.draggingTiming = { index, pointer: event.pointerId, x: event.clientX, original, preview: original, follow: this.followPlayback };
       this.followPlayback = false;
-      this.seek.setPointerCapture(event.pointerId);
-      this.seek.style.cursor = 'ew-resize';
+      seek.setPointerCapture(event.pointerId);
+      seek.style.cursor = 'ew-resize';
     }, { capture: true });
-    this.seek.addEventListener('pointermove', event => {
+    seek.addEventListener('pointermove', event => {
       const drag = this.draggingTiming;
       if (!drag) {
-        this.seek.style.cursor = nearest(event.clientX) >= 0 ? 'ew-resize' : 'pointer';
-        this.seek.title = t('Drag a red marker to move its timing. Click elsewhere to seek.');
+        seek.style.cursor = nearest(event.clientX) >= 0 ? 'ew-resize' : 'pointer';
+        seek.title = this.dragEnabled ? t('Drag a red marker to move its timing. Click elsewhere to seek.') : '';
         return;
       }
       if (drag.pointer !== event.pointerId || !this.buffer || !this.analysis) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      const rect = this.seek.getBoundingClientRect();
+      const rect = seek.getBoundingClientRect();
       const [minimum, maximum] = timingMoveBounds(this.analysis, drag.index);
       const position = drag.original + (event.clientX - drag.x) / rect.width * this.buffer.duration / this.zoom;
       drag.preview = Math.max(minimum, Math.min(maximum, Math.round(position * 1000) / 1000));
-      this.seek.title = t('Section start: ') + Math.round(drag.preview * 1000) + ' ' + t('ms');
+      seek.title = t('Section start: ') + Math.round(drag.preview * 1000) + ' ' + t('ms');
       this.draw(this.current());
     }, { capture: true });
     const finish = (event: PointerEvent, commit: boolean) => {
@@ -406,8 +425,8 @@ export class SongPlayer {
       event.stopImmediatePropagation();
       this.draggingTiming = undefined;
       this.followPlayback = drag.follow;
-      if (this.seek.hasPointerCapture(event.pointerId)) this.seek.releasePointerCapture(event.pointerId);
-      this.seek.style.cursor = 'pointer';
+      if (seek.hasPointerCapture(event.pointerId)) seek.releasePointerCapture(event.pointerId);
+      seek.style.cursor = 'pointer';
       if (commit && this.analysis && drag.preview !== drag.original
         && moveTiming(this.analysis, drag.index, drag.preview)) {
         this.resetClicks();
@@ -415,9 +434,9 @@ export class SongPlayer {
       }
       this.update();
     };
-    this.seek.addEventListener('pointerup', event => finish(event, true), { capture: true });
-    this.seek.addEventListener('pointercancel', event => finish(event, false), { capture: true });
-    this.seek.addEventListener('lostpointercapture', event => finish(event, false));
+    seek.addEventListener('pointerup', event => finish(event, true), { capture: true });
+    seek.addEventListener('pointercancel', event => finish(event, false), { capture: true });
+    seek.addEventListener('lostpointercapture', event => finish(event, false));
   }
 
   private bindVolume(id: string, key: string, fallback: number, apply: (value: number) => void): void {
@@ -440,6 +459,7 @@ export class SongPlayer {
   }
 
   clear(): void {
+    document.getElementById('wave-detail')!.hidden = true;
     this.draggingTiming = undefined;
     this.pause();
     this.buffer = undefined;
@@ -462,6 +482,7 @@ export class SongPlayer {
     this.clear();
     this.buffer = buffer;
     this.updateRestartControl();
+    document.getElementById('wave-detail')!.hidden = false;
     this.analysis = analysis;
     this.seek.max = String(buffer.duration);
     this.seek.value = '0';
@@ -544,8 +565,8 @@ export class SongPlayer {
   }
 
   updateLanguage(): void {
-    this.play.setAttribute('aria-label', t(this.playing ? 'Pause' : 'Play'));
     this.updateRestartControl();
+    this.play.setAttribute('aria-label', t(this.playing ? 'Pause' : 'Play'));
     document.getElementById('division-label')!.title = keyLabel('division') + ' + ' + t('Mouse wheel');
   }
 
@@ -644,11 +665,16 @@ export class SongPlayer {
     for (const [index, segment] of this.analysis.segments.entries()) {
       const anchor = timingOffset(segment, index);
       const interval = 60 / segment.bpm / this.division;
-      const end = this.analysis.segments[index + 1]?.start ?? this.buffer!.duration;
+      const delay = segment.previewDelayMs === undefined
+        ? metronomeDelaySeconds : segment.previewDelayMs / 1000 / this.playbackRate;
+      // Rounding BPM to two decimals can leave a second click a fraction
+      // of a millisecond before the next section's downbeat.
+      const next = this.analysis.segments[index + 1];
+      const end = next ? next.start - 0.001 : this.buffer!.duration;
       let beat = Math.max(0, Math.ceil((from - anchor) / interval - 1e-8));
       for (let at = anchor + beat * interval; at < Math.min(until, end); at = anchor + (++beat) * interval) {
         if (at < from || at < segment.start) continue;
-        this.click(this.origin + at / this.playbackRate + metronomeDelaySeconds, beat % this.division === 0);
+        this.click(this.origin + at / this.playbackRate + delay, beat % this.division === 0);
       }
     }
     this.scheduledUntil = until;
@@ -682,23 +708,25 @@ export class SongPlayer {
     document.getElementById('previous-bpm')!.textContent = bpm(active - 1);
     document.getElementById('current-bpm')!.textContent = bpm(active);
     document.getElementById('next-bpm')!.textContent = active < 0 ? bpm(0) : bpm(active + 1);
+    if (!this.buffer) return;
+    const span = this.buffer.duration / this.zoom;
+    const maximum = Math.max(0.001, ...this.waveform);
+    document.getElementById('wave-zoom')!.textContent = '×' + this.zoom.toFixed(1);
     const canvas = document.getElementById('wave') as HTMLCanvasElement;
     const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height || !this.buffer) return;
+    const height = canvas.clientHeight - 22;
+    if (!width || height <= 0) return;
     const ratio = window.devicePixelRatio || 1;
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-      canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(canvas.clientHeight * ratio)) {
+      canvas.width = Math.round(width * ratio); canvas.height = Math.round(canvas.clientHeight * ratio);
     }
     const ctx = canvas.getContext('2d')!;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    const maximum = Math.max(0.001, ...this.waveform);
+    ctx.clearRect(0, 0, width, canvas.clientHeight);
     const gradient = ctx.createLinearGradient(0, 0, width, height);
     gradient.addColorStop(0, '#f2f2f2');
     gradient.addColorStop(0.55, '#c9c9c9');
     gradient.addColorStop(1, '#a6a6a6');
-    const span = this.buffer.duration / this.zoom;
     const fraction = (time - this.viewStart) / span;
     const bars = Math.max(1, Math.floor(width / 3));
     for (let i = 0; i < bars; i++) {
@@ -709,12 +737,41 @@ export class SongPlayer {
       for (let j = first; j < Math.min(last, this.waveform.length); j++) power = Math.max(power, this.waveform[j]);
       const bar = Math.max(2, Math.sqrt(power / maximum) * (height - 15));
       ctx.fillStyle = gradient;
-      ctx.globalAlpha = at <= time ? 0.95 : 0.38;
+      ctx.globalAlpha = at <= time ? 0.80 : 0.38;
       ctx.beginPath();
       ctx.roundRect(i / bars * width, (height - bar) / 2 + 5, 2, bar, 1);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    if (this.gridVisible) {
+      // Thin out the lines at overview zoom. Keep every line tied to the
+      // metronome anchor, including when a marker is being dragged.
+      for (const [index, segment] of segments.entries()) {
+        const anchor = this.draggingTiming?.index === index ? this.draggingTiming.preview : timingOffset(segment, index);
+        const end = this.draggingTiming?.index === index + 1 ? this.draggingTiming.preview : segment.end;
+        const beat = 60 / segment.bpm;
+        if (!(beat > 0) || !Number.isFinite(beat) || end <= this.viewStart || anchor >= this.viewStart + span) continue;
+        const spacing = beat * width / span;
+        // Only show subdivisions that coincide with real metronome clicks.
+        const division = this.division ?? 1;
+        let visible = division;
+        while (visible > 1 && (spacing / visible < 3 || division % visible !== 0)) visible--;
+        const stride = spacing < 5 ? 2 ** Math.ceil(Math.log2(5 / spacing)) : 1 / visible;
+        const first = Math.max(0, Math.ceil((this.viewStart - anchor) / (beat * stride)));
+        ctx.strokeStyle = this.gridColors?.[index] ?? '#afb5c2';
+        ctx.lineWidth = 1;
+        for (let n = first; n < first + width + 1; n++) {
+          const at = anchor + n * stride * beat;
+          if (at >= Math.min(end - 0.001, this.viewStart + span)) break;
+          const x = Math.floor((at - this.viewStart) / span * width) + 0.5;
+          const minor = n % visible !== 0;
+          const strong = !minor && (n / visible) % 4 === 0;
+          ctx.globalAlpha = minor ? 0.29 : strong ? 0.86 : 0.52;
+          ctx.beginPath(); ctx.moveTo(x, minor ? 13 : strong ? 1 : 6); ctx.lineTo(x, height); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
     if (this.restartPosition !== undefined) {
       const x = (this.restartPosition - this.viewStart) / span * width;
       if (x >= 0 && x < width) {
@@ -723,7 +780,6 @@ export class SongPlayer {
       }
     }
     ctx.fillStyle = '#b5b5b5'; ctx.font = '10px Segoe UI';
-    document.getElementById('wave-zoom')!.textContent = '×' + this.zoom.toFixed(1);
     ctx.strokeStyle = '#ffffff';
     ctx.beginPath(); ctx.moveTo(fraction * width, 0); ctx.lineTo(fraction * width, height); ctx.stroke();
     // Keep the first beat offset visible, including a timing at zero.
@@ -733,6 +789,15 @@ export class SongPlayer {
       if (at < this.viewStart || at >= this.viewStart + span) continue;
       const x = Math.max(0.5, (at - this.viewStart) / span * width);
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    }
+    const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600]
+      .find(value => value * width >= 80 * span) ?? Math.ceil(80 * span / width);
+    ctx.fillStyle = '#aaa';
+    ctx.font = '11px Segoe UI';
+    for (let n = Math.ceil(this.viewStart / step); n * step < this.viewStart + span; n++) {
+      const x = Math.round((n * step - this.viewStart) / span * width);
+      ctx.fillRect(x, height + 2, 1, 4);
+      if (x + 62 < width) ctx.fillText(this.format(n * step + 0.000001), x + 3, height + 15);
     }
   }
 

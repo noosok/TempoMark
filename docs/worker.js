@@ -404,6 +404,635 @@ var require_fft = __commonJS({
   }
 });
 
+// src/open-ramp.ts
+function rises(samples, rate, from, to) {
+  const size = Math.floor(to - from);
+  const energy = new Float32Array(size), bass = energy.slice(), high = energy.slice(), score = energy.slice();
+  let low = 0;
+  const alpha = 1 - Math.exp(-2 * Math.PI * 125 / rate);
+  for (let i = 0; i < size; i++) {
+    let v = 0, e = 0, h = 0;
+    const end = Math.round((from + i + 1) * rate / 1e3);
+    for (let j = Math.round((from + i) * rate / 1e3); j < end; j++) {
+      low += alpha * (samples[j] - low);
+      v += samples[j] ** 2;
+      e += low ** 2;
+      h += (samples[j] - (samples[j - 1] ?? 0)) ** 2;
+    }
+    energy[i] = Math.sqrt(v);
+    bass[i] = Math.sqrt(e);
+    high[i] = Math.sqrt(h);
+    if (i >= 6) score[i] = Math.max(0, high[i] - high[i - 6]) + 0.5 * (Math.max(0, energy[i] - energy[i - 6]) + Math.max(0, bass[i] - bass[i - 6]));
+  }
+  return score;
+}
+function follow(signal, initial, interval) {
+  const points = [initial];
+  let step2 = interval, slope = 0;
+  for (let k = 1; k <= 192; k++) {
+    const expected = points[k - 1] + step2 + slope;
+    const radius = Math.max(6, Math.min(20, step2 * 0.05));
+    if (expected + radius >= signal.length) break;
+    let best = 0, at = 0;
+    for (let j = Math.ceil(expected - radius); j <= expected + radius; j++) {
+      const weight = signal[j] * (1 - 0.4 * ((j - expected) / radius) ** 2);
+      if (weight > best) {
+        best = weight;
+        at = j;
+      }
+    }
+    if (best <= 0) break;
+    let higher = 0;
+    for (let j = Math.round(at - step2 * 0.24); j <= at + step2 * 0.24; j++) {
+      if (signal[j] > signal[at]) higher++;
+    }
+    if (higher > 2 || Math.abs(at - expected) > radius * 0.92) break;
+    points.push(at);
+    const n = Math.min(k, 4);
+    const recent = (at - points[k - n]) / n;
+    if (k >= 2 * n) {
+      const previous = (points[k - n] - points[k - 2 * n]) / n;
+      slope = (recent - previous) / n;
+    }
+    step2 = recent + slope * (n - 1) / 2;
+    if (step2 < interval * 0.5 || step2 > interval * 2.5) break;
+  }
+  return points;
+}
+function refineOpenRamp(samples, rate, sections) {
+  const anchor = sections.findLastIndex((s, i) => s.end - s.start >= 16 && i + 6 < sections.length);
+  if (anchor < 0 || sections.length - anchor < 7) return;
+  const left = sections[anchor];
+  const direction = Math.sign(sections[anchor + 1].bpm - left.bpm);
+  if (!direction || sections.slice(anchor + 1, anchor + 6).some((s, j) => (s.bpm - sections[anchor + j].bpm) * direction <= 0)) return;
+  const period = 6e4 / left.bpm;
+  const origin = (left.beatOffset ?? left.start) * 1e3;
+  const start = origin + Math.round((left.end * 1e3 - origin) / period) * period;
+  const from = Math.max(0, Math.floor(start - 1e3));
+  const end = sections.at(-1).end * 1e3;
+  if (end - start < 8 * period || end - start > 9e4) return;
+  const signal = rises(samples, rate, from, end);
+  let best;
+  for (const division of [1, 2, 4]) {
+    if (period / division < 90) continue;
+    const points = follow(signal, start - from, period / division);
+    const times2 = [start];
+    let last = period;
+    for (let k = division; k < points.length; k += division) {
+      const t = from + points[k];
+      const step2 = t - times2.at(-1);
+      const change = (last - step2) * direction / last;
+      if (change < -5e-3 || change > 0.1) break;
+      times2.push(t);
+      last = step2;
+      if (times2.length < 11 || Math.abs(step2 / period - 1) < 0.1) continue;
+      const join2 = sections.findIndex((s, j) => j > anchor + 4 && Math.abs(s.start * 1e3 - t) <= 25);
+      const reachesEnd = end - t < 30;
+      if (!reachesEnd && (join2 < 0 || sections[join2].end * 1e3 - t < 100)) continue;
+      if (!best || times2.length > best.times.length) best = { times: times2.slice(), join: reachesEnd ? sections.length : join2 };
+    }
+  }
+  if (!best) return;
+  const { times, join } = best;
+  const ramp = [];
+  if (join === sections.length) times[times.length - 1] = end;
+  else sections[join].start = sections[join].beatOffset = times.at(-1) / 1e3;
+  for (let i = 1; i < times.length; i++) {
+    const start2 = times[i - 1] / 1e3;
+    ramp.push({
+      start: start2,
+      beatOffset: start2,
+      end: times[i] / 1e3,
+      bpm: Number((6e4 / (times[i] - times[i - 1])).toFixed(2))
+    });
+  }
+  left.end = start / 1e3;
+  sections.splice(anchor + 1, join - anchor - 1, ...ramp);
+}
+
+// src/pulse-check.ts
+function attacks(samples, rate) {
+  const energy = new Float32Array(Math.ceil(samples.length * 1e3 / rate));
+  let maximum = 0;
+  for (let ms = 0; ms < energy.length; ms++) {
+    const end = Math.min(samples.length, Math.round((ms + 1) * rate / 1e3));
+    let power = 0;
+    for (let j = Math.round(ms * rate / 1e3); j < end; j++) power += samples[j] ** 2;
+    energy[ms] = Math.sqrt(power);
+    maximum = Math.max(maximum, energy[ms]);
+  }
+  const result = [];
+  for (let ms = 0; ms < energy.length; ms++) {
+    if (energy[ms] < maximum * 0.035 || energy[ms] <= (energy[ms + 1] ?? 0)) continue;
+    let floor = 0;
+    for (let j = Math.max(0, ms - 9); j < ms - 1; j++) floor = Math.max(floor, energy[j]);
+    const strength = energy[ms] - floor;
+    if (strength < maximum * 0.03 || strength <= 0) continue;
+    const last = result.at(-1);
+    if (last && ms - last.ms < 16) {
+      if (last.strength >= strength) continue;
+      result.pop();
+    }
+    result.push({ ms, strength });
+  }
+  return result;
+}
+function continuousPulse(events, duration) {
+  if (events.length < 12) return;
+  const counts = new Int32Array(1003);
+  for (let i = 1; i < events.length; i++) {
+    const gap = events[i].ms - events[i - 1].ms;
+    if (gap >= 149 && gap <= 1001) counts[gap]++;
+  }
+  let mode = 0, support = 0;
+  for (let i = 150; i <= 1e3; i++) {
+    const n = counts[i - 1] + counts[i] + counts[i + 1];
+    if (n > support) {
+      support = n;
+      mode = i;
+    }
+  }
+  if (support < 8 || support < events.length * 0.12) return;
+  let start = 0, beats = 0, elapsed2 = 0;
+  for (let i = 1; i <= events.length; i++) {
+    if (i < events.length && Math.abs(events[i].ms - events[i - 1].ms - mode) <= 3) continue;
+    const length = i - 1 - start;
+    if (length >= 4) {
+      beats += length * length;
+      elapsed2 += length * (events[i - 1].ms - events[start].ms);
+    }
+    start = i;
+  }
+  if (!beats) return;
+  let period = elapsed2 / beats;
+  let origin = events[0].ms;
+  const span = events.at(-1).ms - origin;
+  if (span < duration * 750 || support < 0.45 * span / period) return;
+  for (let pass = 0; pass < 2; pass++) {
+    let n = 0, x = 0, y = 0, xx = 0, xy = 0, last = -1;
+    for (const { ms } of events) {
+      const k = Math.round((ms - origin) / period);
+      if (Math.abs(ms - origin - k * period) > (pass ? 6 : 14)) continue;
+      if (k - last > 2) return;
+      last = k;
+      n++;
+      x += k;
+      y += ms;
+      xx += k * k;
+      xy += k * ms;
+    }
+    if (n < 12 || n < 0.96 * (1 + span / period)) return;
+    period = (n * xy - x * y) / (n * xx - x * x);
+    origin = (y - period * x) / n;
+  }
+  const bpm = Math.round(6e6 / period) / 100;
+  if (bpm < 60 || bpm > 400) return;
+  return { start: 0, end: duration, bpm, beatOffset: Math.max(0, origin / 1e3) };
+}
+function bassPhase(samples, rate, bpm) {
+  const period = 6e4 / bpm;
+  const bins = new Float64Array(Math.round(period));
+  const levels = new Float64Array(Math.floor(samples.length * 200 / rate));
+  const alpha = 1 - Math.exp(-2 * Math.PI * 150 / rate);
+  let low = 0, smooth = 0;
+  for (let i = 0; i < levels.length; i++) {
+    const end = Math.round((i + 1) * rate / 200);
+    for (let j = Math.round(i * rate / 200); j < end; j++) {
+      low += alpha * (samples[j] - low);
+      smooth += alpha * (low - smooth);
+      levels[i] += smooth * smooth;
+    }
+    levels[i] = Math.sqrt(levels[i]);
+    const weight = Math.max(0, levels[i] - (levels[i - 4] ?? 0));
+    bins[Math.round(i * 5 % period) % bins.length] += weight;
+  }
+  const scores = bins.map((_, i) => {
+    let score = 0;
+    for (let j = -16; j <= 16; j++) score += bins[(i + j + bins.length) % bins.length];
+    return score;
+  });
+  const peak = scores.indexOf(Math.max(...scores));
+  const average = scores.reduce((sum, value) => sum + value, 0) / scores.length;
+  return {
+    phase: peak - 12,
+    strength: scores[peak],
+    average,
+    opposite: scores[Math.round((peak + period / 2) % period) % scores.length]
+  };
+}
+function validateOutro(events, sections) {
+  if (sections.length < 2) return;
+  const last = sections.at(-1);
+  const previous = sections.at(-2);
+  const length = last.end - last.start;
+  if (length > last.end * 0.2) return;
+  const period = 60 / last.bpm;
+  const silence = last.end - (events.at(-1)?.ms ?? 0) / 1e3;
+  if (silence < Math.max(2 * period, length / 4)) return;
+  const tail = events.filter((event) => event.ms >= last.start * 1e3);
+  function support(bpm) {
+    let best = 0;
+    for (const harmonic of [1, 2, 4]) {
+      let x = 0, y = 0, total = 0;
+      for (const { ms, strength } of tail) {
+        const angle = 2 * Math.PI * ms * bpm * harmonic / 6e4;
+        x += strength * Math.cos(angle);
+        y += strength * Math.sin(angle);
+        total += strength;
+      }
+      best = Math.max(best, Math.hypot(x, y) / Math.max(1e-10, total));
+    }
+    return best;
+  }
+  if (length - silence >= 2 * period && tail.length >= 3 && (support(last.bpm) >= 0.15 || support(last.bpm) > support(previous.bpm))) return;
+  previous.end = last.end;
+  sections.pop();
+}
+function localRise(samples, rate, section) {
+  const period = 6e4 / section.bpm;
+  const anchor = (section.beatOffset ?? 0) * 1e3;
+  const radius = Math.min(65, Math.floor(period / 8));
+  const scores = Array.from({ length: 4 }, () => new Float64Array(2 * radius + 1));
+  const lowScores = scores.map((row) => new Float64Array(row.length));
+  const alpha = 1 - Math.exp(-2 * Math.PI * 145 / rate);
+  let low = 0, smooth = 0;
+  const history = new Float64Array(10), bass = new Float64Array(10);
+  const length = Math.floor(samples.length * 1e3 / rate);
+  for (let ms = 0; ms < length; ms++) {
+    let power = 0, sub = 0;
+    const end = Math.round((ms + 1) * rate / 1e3);
+    for (let j = Math.round(ms * rate / 1e3); j < end; j++) {
+      low += alpha * (samples[j] - low);
+      smooth += alpha * (low - smooth);
+      power += samples[j] ** 2;
+      sub += smooth ** 2;
+    }
+    const delta = ms - anchor;
+    const index = Math.round(delta - Math.round(delta / period) * period) + radius;
+    const part = Math.floor(4 * ms / length);
+    if (index >= 0 && index <= 2 * radius) {
+      scores[part][index] += Math.max(0, Math.sqrt(power) - history[ms % 10]);
+      lowScores[part][index] += Math.max(0, Math.sqrt(sub) - bass[ms % 10]);
+    }
+    history[ms % 10] = Math.sqrt(power);
+    bass[ms % 10] = Math.sqrt(sub);
+  }
+  function consensus(rows, limit) {
+    const votes = rows.map((row) => {
+      const values = row.map((_, i) => {
+        if (Math.abs(i - radius) > limit) return 0;
+        let sum = 0;
+        for (let j = i - 5; j <= i + 5; j++) sum += row[j] ?? 0;
+        return sum;
+      });
+      const peak = values.indexOf(Math.max(...values));
+      return values[peak] > 1.4 * values[radius] ? peak - radius : NaN;
+    });
+    for (const center of votes) {
+      const group = votes.filter((x) => Math.abs(x - center) <= 5).sort((a, b) => a - b);
+      if (group.length >= 3) return group[Math.floor(group.length / 2)];
+    }
+  }
+  const shift = consensus(scores, 45);
+  if (shift !== void 0 && Math.abs(shift) >= 8 && anchor + shift >= 0) {
+    section.beatOffset = (anchor + shift) / 1e3;
+  } else {
+    const bassShift = consensus(lowScores, 60);
+    if (bassShift !== void 0 && bassShift > 25) section.previewDelayMs = bassShift - 10;
+  }
+}
+function checkPulse(samples, rate, sections, duration) {
+  const events = attacks(samples, rate);
+  const pulse = continuousPulse(events, duration);
+  if (pulse) {
+    sections.splice(0, sections.length, pulse);
+    return;
+  }
+  if (sections.length > 1) {
+    validateOutro(events, sections);
+    return;
+  }
+  if (sections.length !== 1 || duration < 12 || events.length < 12) return;
+  const section = sections[0];
+  let bass = bassPhase(samples, rate, section.bpm);
+  const integer = Math.round(section.bpm);
+  if (integer !== section.bpm && Math.abs(integer - section.bpm) <= 0.02) {
+    const rounded = bassPhase(samples, rate, integer);
+    if (rounded.strength > bass.strength * 1.08 && rounded.strength > rounded.average * 1.6) {
+      section.bpm = integer;
+      bass = rounded;
+    }
+  }
+  alignBass(section, bass, events[0].ms, duration);
+  if (duration >= 30 && events.length > duration * 8) localRise(samples, rate, section);
+}
+function alignBass(section, bass, first, duration) {
+  if (bass.strength <= 2 * bass.average || bass.strength < 1.1 * bass.opposite) return;
+  const period = 6e4 / section.bpm;
+  const phase = (section.beatOffset ?? 0) * 1e3;
+  const delta = bass.phase - phase;
+  const error = delta - Math.round(2 * delta / period) * period / 2;
+  if (Math.abs(error) > period / 8) return;
+  const anchor = bass.phase + Math.ceil((first - 25 - bass.phase) / period) * period;
+  if (anchor < duration * 1e3) section.beatOffset = Math.max(0, anchor / 1e3);
+}
+
+// src/phase-break.ts
+function repeatedHits(samples, rate, section) {
+  const size = Math.floor((section.end - section.start) * 4e3);
+  const audio = new Float32Array(size);
+  const energy = new Float64Array(size + 1);
+  for (let i = 0; i < size; i++) {
+    audio[i] = samples[Math.round((section.start + i / 4e3) * rate)] ?? 0;
+    energy[i + 1] = energy[i] + audio[i] ** 2;
+  }
+  const length = 240;
+  const meanPower = energy[size] / size;
+  if (meanPower < 1e-10) return [];
+  const seeds = [];
+  for (let i = 140; i + length < size; i += 4) {
+    const before = energy[i] - energy[i - 140];
+    const after = energy[i + 140] - energy[i];
+    const score = after / (before + 20 * meanPower);
+    if (score < 2) continue;
+    const last = seeds.at(-1);
+    if (last && i - last.index < 520) {
+      if (score <= last.score) continue;
+      seeds.pop();
+    }
+    seeds.push({ index: i, score });
+  }
+  function correlation(i, j) {
+    const norm = (energy[i + length] - energy[i]) * (energy[j + length] - energy[j]);
+    if (norm < 1e-12) return 0;
+    let dot = 0;
+    for (let k = 0; k < length; k++) dot += audio[i + k] * audio[j + k];
+    return dot / Math.sqrt(norm);
+  }
+  const beat = 24e4 / section.bpm;
+  let seed = -1;
+  for (const { index } of seeds.sort((a, b) => b.score - a.score).slice(0, 40)) {
+    let count = 0;
+    for (let multiple = -8; multiple <= 8; multiple++) {
+      if (!multiple) continue;
+      const at = index + Math.round(beat * multiple);
+      if (at < 10 || at + length + 10 >= size) continue;
+      for (let j = at - 10; j <= at + 10; j++) {
+        if (correlation(index, j) >= 0.72) {
+          count++;
+          break;
+        }
+      }
+    }
+    if (count >= 4) {
+      seed = index;
+      break;
+    }
+  }
+  if (seed < 0) return [];
+  const hits = [];
+  let strength = 0;
+  for (let i = 0; i + length <= size; i++) {
+    const score = correlation(seed, i);
+    if (score < 0.72) continue;
+    if (hits.length && i / 4 - hits.at(-1) < 100) {
+      if (score <= strength) continue;
+      hits.pop();
+    }
+    hits.push(i / 4);
+    strength = score;
+  }
+  return hits;
+}
+function residual(value, period) {
+  return value - Math.round(value / period) * period;
+}
+function cluster(hits, period) {
+  const bins = new Int32Array(Math.round(period));
+  for (const t of hits) bins[Math.round(t % period) % bins.length]++;
+  const votes = bins.map((_, i) => {
+    let n = 0;
+    for (let j = -2; j <= 2; j++) n += bins[(i + j + bins.length) % bins.length];
+    return n;
+  });
+  const center = votes.indexOf(Math.max(...votes));
+  const aligned = hits.filter((t) => Math.abs(residual(t - center, period)) < 3);
+  const start = aligned.findIndex((t, i) => aligned[i + 3] - t <= 5 * period);
+  if (start < 0) return { phase: center, aligned: [] };
+  aligned.splice(0, start);
+  const mean = aligned.reduce((sum, t) => sum + residual(t - center, period), 0) / aligned.length;
+  return { phase: center + mean, aligned };
+}
+function reset(hits, bpm, duration) {
+  const period = 6e4 / bpm;
+  const one = cluster(hits, period);
+  if (one.aligned.length < 16) return;
+  const remaining = hits.filter((t) => Math.abs(residual(t - one.phase, period / 2)) > 8);
+  if (remaining.length < 16) return;
+  const two = cluster(remaining, period);
+  if (two.aligned.length < 16) return;
+  const shift = Math.abs(residual(two.phase - one.phase, period / 2));
+  if (shift < 30 || [3, 4, 6, 8, 12].some((div) => Math.abs(residual(shift, period / div)) < 6)) return;
+  const [before, after] = one.aligned[0] < two.aligned[0] ? [one, two] : [two, one];
+  const boundary = after.aligned[0];
+  if (boundary - before.aligned.at(-1) < 3 * period) return;
+  for (const group of [before, after]) {
+    const first = group.aligned[0], last = group.aligned.at(-1);
+    if (last - first < 20 * period) return;
+    const local = hits.filter((t) => t >= first && t <= last);
+    const consistent = local.filter((t) => Math.abs(residual(t - group.phase, period / 2)) < 4);
+    if (consistent.length < local.length * 0.75) return;
+    const delta = last - first;
+    if (Math.abs(residual(delta, period)) > 3) return;
+    const third = Math.floor(group.aligned.length / 3);
+    const error = (times) => times.reduce((sum, t) => sum + residual(t - group.phase, period), 0) / times.length;
+    if (Math.abs(error(group.aligned.slice(0, third)) - error(group.aligned.slice(-third))) > 2) return;
+  }
+  if (before.aligned[0] > duration * 0.3 || after.aligned.at(-1) < duration * 0.7) return;
+  if (before.aligned.length + after.aligned.length < hits.length * 0.5) return;
+  return { bpm, phase: before.phase, boundary };
+}
+function refinePhaseBreaks(samples, rate, sections) {
+  for (let i = sections.length - 1; i >= 0; i--) {
+    const s = sections[i];
+    const duration = (s.end - s.start) * 1e3;
+    if (duration < 5e4 || s.bpm < 60 || s.bpm > 240) continue;
+    const hits = repeatedHits(samples, rate, s);
+    if (hits.length < 32) continue;
+    let result = reset(hits, s.bpm, duration);
+    const integer = Math.round(s.bpm);
+    if (!result && Math.abs(integer - s.bpm) < 0.05 && integer !== s.bpm) {
+      result = reset(hits, integer, duration);
+    }
+    if (!result) continue;
+    const { bpm, phase, boundary } = result;
+    if (i > 0 && Math.abs(residual(phase, 6e4 / bpm)) > 4) continue;
+    const start = s.start + boundary / 1e3;
+    sections.splice(i + 1, 0, { start, beatOffset: start, end: s.end, bpm });
+    s.bpm = bpm;
+    s.end = start;
+    if (!i) {
+      const period = 6e4 / bpm;
+      const offset = phase > period - 1 ? 0 : Math.max(0, phase);
+      s.beatOffset = s.start + offset / 1e3;
+    }
+    delete s.previewDelayMs;
+  }
+}
+
+// src/tempo-ramp.ts
+function attackContrast(samples, rate) {
+  const size = Math.floor(samples.length * 1e3 / rate);
+  const sub = new Float64Array(size + 1);
+  const broadband = new Float64Array(size + 1);
+  let low = 0, bass = 0;
+  const alpha = 1 - Math.exp(-2 * Math.PI * 160 / rate);
+  for (let i = 0; i < size; i++) {
+    const end = Math.round((i + 1) * rate / 1e3);
+    let power = 0, full = 0;
+    for (let j = Math.round(i * rate / 1e3); j < end; j++) {
+      low += alpha * (samples[j] - low);
+      bass += alpha * (low - bass);
+      power += bass ** 2;
+      full += samples[j] ** 2;
+    }
+    broadband[i + 1] = broadband[i] + Math.sqrt(full);
+    sub[i + 1] = sub[i] + Math.sqrt(power);
+  }
+  const scores = new Float64Array(size);
+  for (let i = 70; i < size - 110; i++) {
+    const u = broadband[i] - broadband[i - 70], v = broadband[i + 70] - broadband[i];
+    if (u < 0.1 * v) {
+      const prior = broadband[i] - broadband[i - 5];
+      const next = broadband[i + 5] - broadband[i];
+      scores[i] = 2 * (next - prior) / (next + prior + 0.1);
+      continue;
+    }
+    const left = (sub[i + 20] - sub[i]) * 3, right = sub[i + 100] - sub[i + 40];
+    scores[i] = Math.max(-1, Math.min(1, 5 * (v - u) / (v + u + 0.1))) + Math.max(-1, Math.min(1, (right - left) / (right + left + 0.1)));
+  }
+  return scores;
+}
+function elapsed(k, n, a, b, byTime) {
+  if (byTime) {
+    const instantaneous = Math.sqrt(a * a + (b * b - a * a) * k / n);
+    return 12e4 * k / (a + instantaneous);
+  }
+  const slope = (b - a) / n;
+  return 6e4 * Math.log1p(k * slope / a) / slope;
+}
+function fit(scores, a, b, first, last, byTime) {
+  let best = -Infinity, start = 0, count = 0;
+  const before = 6e4 / a, after = 6e4 / b;
+  const estimate = (last - first) / elapsed(1, 1, a, b, byTime);
+  for (let n = 16; n <= 160; n += 4) {
+    if (Math.abs(n - estimate) > 28) continue;
+    const span2 = elapsed(n, n, a, b, byTime);
+    const offsets = Array.from({ length: n + 32 }, (_, i) => {
+      const k = i - 16;
+      return Math.round(k < 0 ? k * before : k > n ? span2 + (k - n) * after : elapsed(k, n, a, b, byTime));
+    });
+    const from = Math.ceil(Math.max(16 * before, first - 6e3, last - span2 - 3e3));
+    const to = Math.min(first + 2e3, last - span2 + 6e3, scores.length - span2 - 16 * after);
+    for (let t = from; t <= to; t++) {
+      let total = 0;
+      for (const offset of offsets) total += scores[t + offset];
+      const score = total / offsets.length;
+      if (score > best) {
+        best = score;
+        start = t;
+        count = n;
+      }
+    }
+  }
+  let adjustment = 0;
+  if (best < 0.48) return;
+  const span = elapsed(count, count, a, b, byTime);
+  const seed = start;
+  for (let drift = -20; drift <= 20; drift++) {
+    for (let t = seed - 15; t <= seed + 15; t++) {
+      let total = 0;
+      for (let k = -16; k < count + 16; k++) {
+        const ms = k < 0 ? k * before : k > count ? span + drift + (k - count) * after : elapsed(k, count, a, b, byTime) + drift * k / count;
+        total += scores[Math.round(t + ms)] ?? 0;
+      }
+      const score = total / (count + 32);
+      if (score > best) {
+        best = score;
+        start = t;
+        adjustment = drift;
+      }
+    }
+  }
+  return { start, count, best, adjustment, byTime };
+}
+function beatScore(scores, sections, from, to) {
+  let total = 0, beats = 0;
+  for (const section of sections) {
+    const step2 = 6e4 / section.bpm;
+    const origin = (section.beatOffset ?? section.start) * 1e3;
+    const first = Math.max(0, Math.ceil((from - origin) / step2 - 1e-6));
+    for (let t = origin + first * step2; t < Math.min(to, section.end * 1e3) - 0.1; t += step2) {
+      total += scores[Math.round(t)] ?? 0;
+      beats++;
+    }
+  }
+  return total / Math.max(1, beats);
+}
+function plateauBpm(bpm) {
+  return Math.abs(Math.round(bpm) - bpm) <= 0.1 ? Math.round(bpm) : bpm;
+}
+function refineRamps(samples, rate, sections) {
+  const anchors = sections.filter((s) => s.end - s.start >= 12);
+  let scores;
+  for (let i = 1; i < anchors.length; i++) {
+    const left = anchors[i - 1], right = anchors[i];
+    const lo = sections.indexOf(left), hi = sections.indexOf(right);
+    if (hi - lo < 4 || right.start - left.end > 90) continue;
+    const a = plateauBpm(left.bpm), b = plateauBpm(right.bpm);
+    const direction = Math.sign(b - a);
+    const middle = sections.slice(lo + 1, hi + 1);
+    const reversals = middle.filter((s, j) => (s.bpm - sections[lo + j].bpm) * direction <= 0);
+    if (Math.abs(b - a) < 10 || reversals.length > Math.floor(middle.length / 5) || middle.some((s) => s.bpm < Math.min(a, b) - 2 || s.bpm > Math.max(a, b) + 2)) continue;
+    scores ??= attackContrast(samples, rate);
+    const beatFit = fit(scores, a, b, left.end * 1e3, right.start * 1e3, false);
+    const timeFit = fit(scores, a, b, left.end * 1e3, right.start * 1e3, true);
+    const result = timeFit && (!beatFit || timeFit.best > beatFit.best + 0.02) ? timeFit : beatFit;
+    if (!result) continue;
+    const { start, count, adjustment, byTime } = result;
+    const at = (beat) => start + elapsed(beat, count, a, b, byTime) + adjustment * beat / count;
+    const end = at(count);
+    if (start < left.start * 1e3 + 8 * 6e4 / a || end > right.end * 1e3 - 8 * 6e4 / b) continue;
+    const ramp = [];
+    for (let k = 0; k < count; k += 4) {
+      const t = at(k), next = at(k + 4);
+      ramp.push({
+        start: t / 1e3,
+        beatOffset: t / 1e3,
+        end: next / 1e3,
+        bpm: Number((24e4 / (next - t)).toFixed(2))
+      });
+    }
+    const mid = at(count / 2);
+    const supported = [[start, mid], [mid, end]].every(([from, to]) => {
+      const measured = beatScore(scores, ramp, from, to);
+      return measured > 0.35 && measured > beatScore(scores, sections, from, to) + 0.12;
+    });
+    if (!supported) continue;
+    const period = 6e4 / a;
+    const origin = (left.beatOffset ?? left.start) * 1e3;
+    const aligned = start - Math.round((start - origin) / period) * period;
+    if (Math.abs(aligned - origin) > Math.min(75, period / 5)) continue;
+    if (lo === 0) left.beatOffset = (aligned < 0 ? aligned + period : aligned) / 1e3;
+    else if (Math.abs(aligned - origin) > 10) continue;
+    left.bpm = a;
+    left.end = start / 1e3;
+    right.bpm = b;
+    right.start = right.beatOffset = end / 1e3;
+    sections.splice(lo + 1, hi - lo - 1, ...ramp);
+  }
+}
+
 // src/rhythm.ts
 var frameRate = 200;
 function similarity(envelope, start, end, lag) {
@@ -870,11 +1499,17 @@ function analyze(samples, sampleRate, fastGrid = false) {
     while (longest.bpm * factor > 150) factor /= 2;
     while (longest.bpm * factor < 75) factor *= 2;
     for (const segment of segments) segment.bpm = Number((segment.bpm * factor).toFixed(2));
+    checkPulse(samples, sampleRate, segments, duration);
+    refineRamps(samples, sampleRate, segments);
+    const main = segments.reduce((best, s) => s.end - s.start > best.end - best.start ? s : best);
+    refinePhaseBreaks(samples, sampleRate, segments);
+    refineOpenRamp(samples, sampleRate, segments);
+    const mainBpm = main.bpm;
     return {
       duration,
-      mainBpm: longest.bpm,
+      mainBpm,
       segments,
-      tempoAlternatives: [longest.bpm / 2, longest.bpm, longest.bpm * 2]
+      tempoAlternatives: [mainBpm / 2, mainBpm, mainBpm * 2]
     };
   }
   for (const segment of segments) segment.bpm = Number(segment.bpm.toFixed(2));
@@ -1043,7 +1678,11 @@ function segmentPulses(pulses, envelope, duration) {
 self.addEventListener("message", (event) => {
   try {
     const { samples, sampleRate, fastGrid } = event.data;
-    self.postMessage({ result: analyze(samples, sampleRate, fastGrid) });
+    self.postMessage({
+      result: analyze(samples, sampleRate, fastGrid),
+      events: attacks(samples, sampleRate),
+      signal: rises(samples, sampleRate, 0, samples.length * 1e3 / sampleRate)
+    });
   } catch (error) {
     self.postMessage({ error: String(error) });
   }

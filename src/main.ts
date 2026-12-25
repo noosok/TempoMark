@@ -22,6 +22,7 @@ const assets = new Map([
   ['/fast-grid.js', 'dist/fast-grid.js'],
   ['/rhythm.js', 'dist/rhythm.js'],
   ['/timing.js', 'dist/timing.js'],
+  ['/grid-check.js', 'dist/grid-check.js'],
   ['/history.js', 'dist/history.js'],
   ['/settings.js', 'dist/settings.js'],
   ['/locales.js', 'dist/locales.js'],

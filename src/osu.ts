@@ -14,9 +14,9 @@ export function createOsu(result: Analysis, audioFilename: string): string {
     'Mode: 0', '',
     '[Metadata]',
     'Title: ' + title,
-    'Artist: Unknown',
-    'Creator: TempoMark',
-    'Version: Tempo map', '',
+    'Artist:',
+    'Creator:',
+    'Version:', '',
     '[Difficulty]',
     'HPDrainRate:5',
     'CircleSize:4',
@@ -30,7 +30,7 @@ export function createOsu(result: Analysis, audioFilename: string): string {
   ].join('\r\n');
 }
 
-export function createIni(result: Analysis): string {
+export function createIni(result: Analysis, audioFilename = ''): string {
   return JSON.stringify({
     timings: result.segments.map((segment, index) => [segment.bpm, (timingOffset(segment, index)) * 1000]),
     bookmarks: [],
@@ -40,9 +40,9 @@ export function createIni(result: Analysis): string {
     currentTime: 0,
     beatDivisor: 0,
     exportOffset: 0,
-    mappers: 'None',
-    songName: 'Untitled Song',
-    difficulty: 'N/A',
+    mappers: '',
+    songName: audioFilename.replace(/[\r\n]/g, '').replace(/\.[^.]+$/, ''),
+    difficulty: '',
     useCover: true,
     cover: 'Default',
     customDifficulty: '',

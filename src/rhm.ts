@@ -22,9 +22,9 @@ export function createRhm(result: Analysis, audioFilename: string, audio: Uint8A
   if (picture) entries.cover = Uint8Array.from(atob(picture[1]), char => char.charCodeAt(0));
   entries.map = strToU8(JSON.stringify({
     OnlineId: null, OnlineStatus: null, LegacyId: null,
-    SongName: title, Title: title, Mappers: ['TempoMark'], IsExplicit: false,
+    SongName: title, Title: title, Mappers: [], IsExplicit: false,
     Duration: Math.round(result.duration * 1000), Difficulty: 1,
-    CustomDifficultyName: 'Tempo map', StarRating: 0,
+    CustomDifficultyName: '', StarRating: 0,
     // Leave optional hitsound fields absent, as in the game's own timing templates.
     Notes: [],
     AudioFileName: filename, ImagePath: picture ? 'cover' : null,

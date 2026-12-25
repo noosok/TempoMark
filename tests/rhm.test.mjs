@@ -15,6 +15,8 @@ test('rhm keeps original audio bytes and exports edited BPM and beat offsets in 
   const map = JSON.parse(strFromU8(entries.map));
   assert.equal(map.AudioFileName, '曲 "demo".mp3');
   assert.equal(map.SongName, '曲 "demo"');
+  assert.deepEqual(map.Mappers, []);
+  assert.equal(map.CustomDifficultyName, '');
   assert.equal(map.Duration, 64123);
   assert.equal(map.AudioTimingMode, 'Native');
   assert.deepEqual(map.TimingPoints, [{ OffsetMs: 308, Bpm: 95 }, { OffsetMs: 30000, Bpm: 123.45 }]);

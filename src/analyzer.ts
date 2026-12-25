@@ -1,3 +1,7 @@
+import { refineOpenRamp } from './open-ramp.js';
+import { refinePhaseBreaks } from './phase-break.js';
+import { refineRamps } from './tempo-ramp.js';
+import { checkPulse } from './pulse-check.js';
 import { trackFastGrid } from './fast-grid.js';
 import { frameRate, similarity } from './rhythm.js';
 
@@ -6,6 +10,8 @@ export interface TempoSegment {
   end: number;
   bpm: number;
   beatOffset?: number;
+  /** Audition only, never included in timing exports. */
+  previewDelayMs?: number;
 }
 
 export interface Analysis {
@@ -68,8 +74,16 @@ export function analyze(samples: Float32Array, sampleRate: number, fastGrid: boo
     while (longest.bpm * factor > 150) factor /= 2;
     while (longest.bpm * factor < 75) factor *= 2;
     for (const segment of segments) segment.bpm = Number((segment.bpm * factor).toFixed(2));
-    return { duration, mainBpm: longest.bpm, segments,
-      tempoAlternatives: [longest.bpm / 2, longest.bpm, longest.bpm * 2] };
+    checkPulse(samples, sampleRate, segments, duration);
+    refineRamps(samples, sampleRate, segments);
+    // A phase reset must not change which tempo dominates the track.
+    const main = segments.reduce((best, s) =>
+      s.end - s.start > best.end - best.start ? s : best);
+    refinePhaseBreaks(samples, sampleRate, segments);
+    refineOpenRamp(samples, sampleRate, segments);
+    const mainBpm = main.bpm;
+    return { duration, mainBpm, segments,
+      tempoAlternatives: [mainBpm / 2, mainBpm, mainBpm * 2] };
   }
   for (const segment of segments) segment.bpm = Number(segment.bpm.toFixed(2));
   return { duration, mainBpm: longest?.bpm ?? null, segments };

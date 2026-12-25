@@ -61,6 +61,22 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     if(clock==='0:00.000') throw Error('Audio did not play after user gesture');
     return clock;
   })()`, true);
+  await window.webContents.executeJavaScript(`(async () => {
+    const cover = document.getElementById('song-cover');
+    const play = document.getElementById('play');
+    cover.src = new URL('./app-icon.png', location.href).href;
+    cover.hidden = false;
+    await cover.decode();
+    for (const scale of [1, 1.2]) {
+      play.style.setProperty('--avatar-scale', String(scale));
+      const image = cover.getBoundingClientRect();
+      const frame = document.querySelector('.cover-visual').getBoundingClientRect();
+      const imageCenter = (image.left + image.right) / 2;
+      const frameCenter = (frame.left + frame.right) / 2;
+      if (Math.abs(imageCenter - frameCenter) > 0.5 || Math.abs((image.top + image.bottom - frame.top - frame.bottom) / 2) > 0.5) throw Error('Cover is shifted inside its frame');
+    }
+    play.style.removeProperty('--avatar-scale');
+  })()`);
   const exportedRhm = resolve(app.getPath('userData'), 'export-check.rhm');
   const download = new Promise((resolve, reject) => {
     window.webContents.session.once('will-download', (_event, item) => {

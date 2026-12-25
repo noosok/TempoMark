@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'tempomark-' + encodeURIComponent(scope.pathname) + '-';
-const cacheName = cachePrefix + 'b06744fe2dfec9d9';
+const cacheName = cachePrefix + '608d0c6acb48444a';
 const files = ["LICENSE.txt","app-icon.png","click.wav","icons/icon-192.png","icons/icon-512.png","index.html","licenses/fflate.txt","licenses/tabler-icons.txt","manifest.webmanifest","renderer.js","renderer.js.LEGAL.txt","style.css","web.css","worker.js"];
 const assetURLs = new Set(files.map(file => new URL(file, scope).href));
 

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "TempoMark",
   "short_name": "TempoMark",
-  "description": "BPM analyzer and audio timing editor",
+  "description": "Detect tempo changes, adjust beat offsets, and export timing maps on your device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
